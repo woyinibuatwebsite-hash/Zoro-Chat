@@ -4,7 +4,10 @@ import { call, Avatar, Btn, other, useTicker } from './ui'
 function Feed({ stream, muted = false, cls }) {
   const ref = useRef()
   useEffect(() => {
-    if (ref.current) ref.current.srcObject = stream
+    if (ref.current) {
+      ref.current.srcObject = stream
+      if (stream) ref.current.play().catch(() => {})
+    }
   }, [stream])
   return <video autoPlay playsInline muted={muted} ref={ref} className={cls} />
 }
