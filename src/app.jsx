@@ -281,6 +281,7 @@ function App() {
     [page, setPage] = useState('chat'),
     [popup, setPopup] = useState(''),
     [seed, setSeed] = useState(''),
+    [invited, setInvited] = useState(''),
     [room, setRoom] = useState(
       new URLSearchParams(location.search).get('r') || '',
     ),
@@ -367,6 +368,22 @@ function App() {
       toast('Wallpaper terlalu besar untuk perangkat ini.')
     }
   }
+  useEffect(() => {
+    if (!me || !d?.rooms) return
+    const invite = () => {
+      const match = location.hash.match(
+        /^#chat=([a-z0-9_]{3,24})[.]([a-f0-9]{28})$/,
+      )
+      if (!match) return
+      history.replaceState(null, '', location.pathname)
+      if (me === match[2])
+        return toast('Ini link chat milikmu. Bagikan ke teman.')
+      start(match[1], match[2])
+    }
+    invite()
+    window.addEventListener('hashchange', invite)
+    return () => window.removeEventListener('hashchange', invite)
+  }, [me, !!d?.rooms])
   const phone = usePhone(d, sync, toast)
   useEffect(() => {
     if (!me) return
@@ -431,7 +448,8 @@ function App() {
     setRoom(id)
     setPopup('')
   }
-  function start(q = '') {
+  function start(q = '', id = '') {
+    setInvited(id)
     setSeed(q)
     setPopup('new')
   }
@@ -564,7 +582,9 @@ function App() {
           </div>
         </main>
       )}
-      {popup === 'new' && <NewChat {...{ d, act, seed, select, close }} />}
+      {popup === 'new' && (
+        <NewChat invited={invited} {...{ d, act, seed, select, close }} />
+      )}
       {popup === 'admin' && d.me.owner && (
         <Admin {...{ d, act, close, toast }} />
       )}

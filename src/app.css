@@ -2108,3 +2108,11 @@ textarea.storyText:not(.composer textarea) {
   white-space: normal;
   word-break: break-word;
 }
+
+.share {
+  padding: 4px 9px 15px;
+}
+.share input {
+  margin-top: 8px;
+  font-size: 12px;
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react'
 import {
-  AtSign,
+  Link2,
   Check,
   Plus,
   Users,
@@ -47,7 +47,39 @@ import {
   day,
   online,
 } from './ui'
-export function NewChat({ d, act, seed, select, close }) {
+function Invite({ account }) {
+  const [status, say] = useState('')
+  const link = location.origin + '/#chat=' + account.username + '.' + account.id
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+      say('Link disalin. Kirim ke temanmu agar mereka bisa menemukan akunmu.')
+    } catch {
+      say('Salin link ini dan kirim ke temanmu.')
+    }
+  }
+  return (
+    <div>
+      <button className="row action" onClick={copy}>
+        <Link2 size={20} />
+        Salin link chat
+      </button>
+      {status && (
+        <div className="share">
+          <small role="status">{status}</small>
+          <input
+            readOnly
+            className="input"
+            aria-label="Link chat"
+            value={link}
+            onFocus={(e) => e.target.select()}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+export function NewChat({ d, act, seed, select, close, invited }) {
   const [q, set] = useState(seed),
     [list, results] = useState([]),
     [people, pick] = useState([]),
@@ -66,9 +98,17 @@ export function NewChat({ d, act, seed, select, close }) {
       try {
         const r = await call('search', { query: term })
         if (live) {
-          results(r.users)
+          const users =
+            invited && term === seed
+              ? r.users.filter((a) => a.id === invited && a.username === term)
+              : r.users
+          results(users)
           say(
-            r.users.length ? '' : 'Username tidak ditemukan. Cek ejaannya, ya.',
+            users.length
+              ? ''
+              : invited && term === seed
+                ? 'Link ini sudah tidak tersedia.'
+                : 'Username tidak ditemukan. Cek ejaannya, ya.',
           )
         }
       } catch (e) {
@@ -142,6 +182,7 @@ export function NewChat({ d, act, seed, select, close }) {
             Masukkan minimal 2 karakter. Username kamu <b>@{d.me.username}</b>.
           </small>
         )}
+        {!group && !term && <Invite account={d.me} />}
         {status && <p className="note">{status}</p>}
         <div className="results">
           {choices.map((a) => {
@@ -324,6 +365,7 @@ export function Preferences({
         <Edit3 size={18} />
       </button>
       {u.bio && <p className="note">{u.bio}</p>}
+      <Invite account={u} />
       <div className="row action">
         <Bell size={20} />
         <span className="flex">Notifikasi pesan</span>

@@ -1,4 +1,4 @@
-const CACHE = 'zoro-shell-1'
+const CACHE = 'zoro-shell-2'
 self.addEventListener('install', (e) =>
   e.waitUntil(
     (async () => {

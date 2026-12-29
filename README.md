@@ -32,3 +32,17 @@ Sandi diolah memakai scrypt dengan salt acak. Sesi memakai cookie HttpOnly denga
 ## Opsi proyek Supabase baru
 
 Adaptor server juga mendukung satu proyek Supabase baru. Jangan gunakan proyek lain yang sudah berisi data. Jalankan database/setup.sql di proyek kosong, lalu siapkan `SUPABASE_URL` dan `SUPABASE_SECRET_KEY` di server. Adaptor memakai tabel tertutup dan bucket privat. Menyetel keduanya langsung memindahkan tujuan baca dan tulis. Untuk mempertahankan data Blob yang sudah ada, aktifkan perawatan, salin snapshot dan semua objek media menggunakan skrip migrasi, lalu verifikasi sebelum mengganti adaptor. Pertahankan kunci ZORO_SECRET yang sama. Selama dua variabel itu belum diatur, produksi memakai Vercel Blob.
+
+## Menyalin data saat proyek baru tersedia
+
+Skrip opsional \`database/migrate.mjs\` menyalin data terenkripsi tanpa menghapus sumber. Jalankan hanya setelah menyiapkan proyek baru dan menghentikan semua penulisan sementara, termasuk login dan perubahan dari admin. Jalankan di lingkungan tepercaya dengan variabel \`BLOB_READ_WRITE_TOKEN\` dari penyimpanan privat asal, \`ZORO_DEST_URL\` dan \`ZORO_DEST_SECRET\` dari proyek kosong tujuan. Jangan commit isinya.
+
+\`\`\`sh
+node database/migrate.mjs --copy
+\`\`\`
+
+Skrip memeriksa isi setiap objek dan menolak menimpa snapshot yang sudah ada. Setelah verifikasi berhasil, pasang nilai tujuan sebagai \`SUPABASE_URL\` dan \`SUPABASE_SECRET_KEY\` di Vercel. Pertahankan \`ZORO_SECRET\` yang sudah aktif di proyek Vercel, kemudian deploy ulang dan cek akses dari dua akun sebelum membuka perawatan.
+
+## Mengundang teman
+
+Buka Pengaturan lalu pilih **Salin link chat**. Bagikan ke temanmu. Link akan membuka pencarian profil setelah login. Penerima tetap memilih sendiri apakah ingin memulai chat.
