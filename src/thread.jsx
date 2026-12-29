@@ -21,6 +21,8 @@ import {
   Square,
   Search,
   ArrowDown,
+  Pin,
+  PinOff,
   Sticker,
   Users,
   FileText,
@@ -195,7 +197,10 @@ export default function Thread({
   const muted = r.group ? !f.groups : a?.unavailable
   const messages = r.messages || [],
     m = messages.find((x) => x.id === op),
-    last = messages.at(-1)
+    last = messages.at(-1),
+    pins = (r.pinned || [])
+      .map((id) => messages.find((x) => x.id === id && !x.deleted))
+      .filter(Boolean)
   const status = typing.length
     ? (r.group ? typing[0].name + ' ' : '') + 'mengetik…'
     : r.group
@@ -457,6 +462,15 @@ export default function Thread({
               find('')
             }}
           />
+        </div>
+      )}
+      {pins.length > 0 && (
+        <div className="pinbar">
+          <Pin size={15} />
+          <button className="flex cut" onClick={() => openQuote(pins[pins.length - 1].id)}>
+            {label(pins[pins.length - 1])}
+          </button>
+          {pins.length > 1 && <span className="count">{pins.length}</span>}
         </div>
       )}
       <div
@@ -789,6 +803,14 @@ export default function Thread({
               input.current.focus()
             },
             Reply,
+          )}
+          {action(
+            (r.pinned || []).includes(m.id) ? 'Lepas sematan' : 'Sematkan',
+            () => {
+              act('pin', { room: r.id, id: m.id })
+              menu('')
+            },
+            (r.pinned || []).includes(m.id) ? PinOff : Pin,
           )}
           {m.text &&
             action(
