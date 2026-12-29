@@ -171,6 +171,31 @@ test('private conversations, files, status, permissions and operator actions', a
       await b.send('logout')
       await b.send('sync', {}, 401)
     })
+    await t.test(
+      'account removal requires the owner of the password and keeps other members intact',
+      async () => {
+        await a.send(
+          'removeAccount',
+          { confirm: 'alice', password: 'a-local-test-password' },
+          400,
+        )
+        await c.send(
+          'removeAccount',
+          { confirm: 'chris', password: 'wrong-password' },
+          400,
+        )
+        await c.send('removeAccount', {
+          confirm: 'chris',
+          password: 'a-local-test-password',
+        })
+        await c.send('sync', {}, 401)
+        assert.equal(
+          (await a.send('search', { query: 'chris' })).users.length,
+          0,
+        )
+        assert.equal((await a.sync(null, true)).admin.users.length, 2)
+      },
+    )
   } finally {
     server.close()
     process.chdir(tmpdir())

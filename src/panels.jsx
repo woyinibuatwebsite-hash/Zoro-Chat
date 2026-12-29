@@ -381,7 +381,56 @@ export function Preferences({
       </p>
       {modal && (
         <Modal title={modal} close={close}>
-          {modal === 'Pasang aplikasi' ? (
+          {modal === 'Hapus akun' ? (
+            <form
+              className="stack"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                const data = new FormData(e.currentTarget)
+                wait(true)
+                try {
+                  await call('removeAccount', {
+                    confirm: data.get('username'),
+                    password: data.get('password'),
+                  })
+                  localStorage.removeItem('wall-' + u.id)
+                  location.replace('/')
+                } catch (e) {
+                  setErr(e.message)
+                } finally {
+                  wait(false)
+                }
+              }}
+            >
+              <p>
+                Profil, pesan yang kamu kirim, dan lampiranmu akan dihapus
+                permanen. Kamu akan keluar dari semua grup dan perangkat. Pesan
+                orang lain tetap ada di perangkat mereka.
+              </p>
+              <label>
+                Ketik username {u.username}
+                <input
+                  className="input"
+                  name="username"
+                  required
+                  autoComplete="off"
+                />
+              </label>
+              <label>
+                Konfirmasi kata sandi
+                <input
+                  className="input"
+                  type="password"
+                  required
+                  name="password"
+                  autoComplete="current-password"
+                />
+              </label>
+              <button disabled={busy} className="primary danger">
+                Hapus permanen
+              </button>
+            </form>
+          ) : modal === 'Pasang aplikasi' ? (
             installInfo
           ) : modal === 'Keluar' ? (
             <div className="stack">
@@ -443,6 +492,18 @@ export function Preferences({
               <button className="primary" disabled={busy}>
                 Simpan
               </button>
+              {!u.owner && !u.phoneLogin && (
+                <button
+                  type="button"
+                  className="red"
+                  onClick={() => {
+                    setErr('')
+                    open('Hapus akun')
+                  }}
+                >
+                  Hapus akun
+                </button>
+              )}
             </form>
           ) : modal === 'Wallpaper chat' ? (
             <div className="stack">

@@ -7,6 +7,7 @@ import {
   current,
   throttle,
   smsReady,
+  verifyRemoval,
 } from '../lib/security.js'
 import { accessFile, state, mutate, search } from '../lib/chat.js'
 const env = process.env,
@@ -260,7 +261,9 @@ export default async function handler(req, res) {
           return { ok: true }
         }),
       )
-    const id = await transaction((db) => current(db, raw).id)
+    const account = await transaction((db) => current(db, raw))
+    const id = account.id
+    if (action === 'removeAccount') await verifyRemoval(account, b)
     await throttle('write', id, 80)
     if (['claim', 'report', 'create', 'call'].includes(action))
       await throttle(action, id, action === 'claim' ? 5 : 15)
@@ -305,7 +308,7 @@ export default async function handler(req, res) {
       return op
     }, true)
     pending = undefined
-    if (action === 'logout') {
+    if (action === 'logout' || action === 'removeAccount') {
       setToken()
       await hint('active-' + id, { seen: Date.now() - 90000 })
     }
