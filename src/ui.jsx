@@ -68,9 +68,11 @@ export const label = (m) =>
             voice: 'Pesan suara',
             document: m.file.name,
           }[m.file.type]
-        : m?.sticker != null
-          ? 'Stiker'
-          : '')
+        : m?.location
+          ? 'Lokasi'
+          : m?.sticker != null
+            ? 'Stiker'
+            : '')
 export const urlOf = (f) => '/api/zoro?file=' + f.id
 export const colors = [
   '#8847ec',
