@@ -2123,3 +2123,30 @@ textarea.storyText:not(.composer textarea) {
   margin-top: 8px;
   font-size: 12px;
 }
+
+.pinbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  background: #140f25d9;
+  backdrop-filter: blur(25px);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+  color: #ddbbff;
+}
+.pinbar button {
+  background: none;
+  border: 0;
+  color: #cfc6ea;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.pinbar .count {
+  background: #e4cfff22;
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 11px;
+  color: #ddbbff;
+}
