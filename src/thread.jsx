@@ -25,6 +25,8 @@ import {
   PinOff,
   Forward,
   MapPin,
+  Bell,
+  BellOff,
   Sticker,
   Users,
   FileText,
@@ -964,6 +966,19 @@ export default function Thread({
                   open('')
                 },
                 Search,
+              )}
+              {action(
+                (u.muted || []).includes(r.id)
+                  ? 'Bunyikan notifikasi'
+                  : 'Bisukan notifikasi',
+                () => {
+                  act('mute', {
+                    room: r.id,
+                    on: !(u.muted || []).includes(r.id),
+                  })
+                  open('')
+                },
+                (u.muted || []).includes(r.id) ? Bell : BellOff,
               )}
               {r.group
                 ? action('Anggota grup', () => open('Anggota grup'), Users)
