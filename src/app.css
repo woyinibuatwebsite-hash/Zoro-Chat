@@ -107,9 +107,16 @@ textarea {
   resize: vertical;
   line-height: 1.6;
 }
-input[hidden],
-video.audible {
+input[hidden] {
   display: none !important;
+}
+video.audible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 svg {
   flex-shrink: 0;
