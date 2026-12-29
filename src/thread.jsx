@@ -23,6 +23,7 @@ import {
   ArrowDown,
   Pin,
   PinOff,
+  Forward,
   Sticker,
   Users,
   FileText,
@@ -170,6 +171,7 @@ export default function Thread({
     [modal, open] = useState(''),
     [person, user] = useState(),
     [op, menu] = useState(''),
+    [fwd, forward] = useState(null),
     [quote, reply] = useState(null),
     [target, edit] = useState(null),
     [picker, pick] = useState(''),
@@ -568,6 +570,9 @@ export default function Thread({
                       </span>
                     </button>
                   )}
+                  {item.forwarded && !item.deleted && (
+                    <small className="fwd">Diteruskan</small>
+                  )}
                   {item.file && <MediaView f={item.file} onPhoto={zoom} />}
                   {item.sticker != null && <Stamp num={item.sticker} />}
                   {item.deleted ? (
@@ -812,6 +817,15 @@ export default function Thread({
             },
             (r.pinned || []).includes(m.id) ? PinOff : Pin,
           )}
+          {(m.text || m.sticker != null) &&
+            action(
+              'Teruskan',
+              () => {
+                menu('')
+                forward(m)
+              },
+              Forward,
+            )}
           {m.text &&
             action(
               'Salin teks',
@@ -906,6 +920,36 @@ export default function Thread({
                   )}
             </>
           )}
+        </Modal>
+      )}
+      {fwd && (
+        <Modal title="Teruskan ke" close={() => forward(null)}>
+          {d.rooms.filter((x) => x.id !== r.id).length === 0 && (
+            <p className="note">Belum ada chat lain.</p>
+          )}
+          {d.rooms
+            .filter((x) => x.id !== r.id)
+            .map((x) => (
+              <button
+                key={x.id}
+                className="row action"
+                onClick={async () => {
+                  const ok = await act('forward', {
+                    room: x.id,
+                    from: r.id,
+                    id: fwd.id,
+                    nonce: crypto.randomUUID(),
+                  })
+                  forward(null)
+                  if (ok) toast('Pesan diteruskan.')
+                }}
+              >
+                <Avatar a={other(x, d)} group={x.group} size={40} />
+                <div className="flex">
+                  <b className="cut">{nameOf(x, d)}</b>
+                </div>
+              </button>
+            ))}
         </Modal>
       )}
       {photo && (
