@@ -741,6 +741,27 @@ export function Status({ d, act, toast }) {
               {s.file && <MediaView f={s.file} />}
               <p className="wrap">{s.text}</p>
             </div>
+            {s.by !== d.me.id && (
+              <div className="reactionPicker">
+                {['❤️', '😂', '🔥', '👍', '😭', '😮', '👏', '🥲'].map(
+                  (x) => (
+                    <button
+                      key={x}
+                      className={s.reactions?.[d.me.id] === x ? 'selected' : ''}
+                      onClick={() => act('storyReact', { id: s.id, emoji: x })}
+                    >
+                      {x}
+                    </button>
+                  ),
+                )}
+              </div>
+            )}
+            {s.reactions && Object.keys(s.reactions).length > 0 && (
+              <p className="note">
+                {[...new Set(Object.values(s.reactions))].join(' ')}{' '}
+                {Object.keys(s.reactions).length}
+              </p>
+            )}
             <div className="between">
               <small>
                 {day(s.time)} · {clock(s.time)}
