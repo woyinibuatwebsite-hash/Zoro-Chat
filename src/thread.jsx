@@ -24,6 +24,7 @@ import {
   Pin,
   PinOff,
   Forward,
+  MapPin,
   Sticker,
   Users,
   FileText,
@@ -367,6 +368,32 @@ export default function Thread({
       current.stop()
     }
   }
+  function sendLocation() {
+    if (busy || muted) return
+    if (!navigator.geolocation)
+      return toast('Perangkat tidak mendukung lokasi.')
+    toast('Mengambil lokasi…')
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        wait(true)
+        const ok = await act('send', {
+          room: r.id,
+          text: '',
+          reply: quote?.id,
+          location: { lat: pos.coords.latitude, lng: pos.coords.longitude },
+          nonce: crypto.randomUUID(),
+        })
+        if (ok) {
+          reply(null)
+          stick.current = true
+          requestAnimationFrame(bottomNow)
+        }
+        wait(false)
+      },
+      () => toast('Izinkan akses lokasi di browser.'),
+      { enableHighAccuracy: true, timeout: 10000 },
+    )
+  }
   function toMember(x) {
     user(x)
     open('Profil')
@@ -573,6 +600,25 @@ export default function Thread({
                   {item.forwarded && !item.deleted && (
                     <small className="fwd">Diteruskan</small>
                   )}
+                  {item.location && !item.deleted && (
+                    <a
+                      className="loccard"
+                      href={
+                        'https://www.google.com/maps?q=' +
+                        item.location.lat +
+                        ',' +
+                        item.location.lng
+                      }
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <MapPin size={18} />
+                      <span className="flex">
+                        Lokasi dibagikan
+                        <small>Buka di peta</small>
+                      </span>
+                    </a>
+                  )}
                   {item.file && <MediaView f={item.file} onPhoto={zoom} />}
                   {item.sticker != null && <Stamp num={item.sticker} />}
                   {item.deleted ? (
@@ -736,6 +782,14 @@ export default function Thread({
                       }
                     }}
                   />
+                  {!target && (
+                    <Btn
+                      label="Kirim lokasi"
+                      icon={MapPin}
+                      disabled={busy}
+                      onClick={sendLocation}
+                    />
+                  )}
                   {f.files && !target && (
                     <>
                       <Btn
