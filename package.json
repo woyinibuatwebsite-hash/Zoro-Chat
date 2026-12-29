@@ -1,0 +1,24 @@
+{
+  "name": "zoro-chat",
+  "version": "1.0.0",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node build.mjs",
+    "start": "node dev.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "6.0.1",
+    "@fontsource/space-grotesk": "6.0.1",
+    "@supabase/supabase-js": "2.121.0",
+    "@vercel/blob": "3.0.1",
+    "@vercel/functions": "4.0.8",
+    "esbuild": "0.25.12",
+    "lucide-react": "0.545.0",
+    "prettier": "3.10.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "web-push": "3.6.7"
+  },
+  "private": true
+}

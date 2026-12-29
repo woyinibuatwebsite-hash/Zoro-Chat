@@ -1,0 +1,896 @@
+import { useRef, useState, useEffect, useLayoutEffect } from 'react'
+import {
+  ArrowLeft,
+  Phone,
+  Video,
+  EllipsisVertical,
+  Smile,
+  Paperclip,
+  Mic,
+  Send,
+  ChevronDown,
+  CheckCheck,
+  X,
+  Reply,
+  Edit3,
+  Trash2,
+  Copy,
+  Flag,
+  ShieldBan,
+  Info,
+  Square,
+  Search,
+  ArrowDown,
+  Sticker,
+  Users,
+  FileText,
+  ImagePlus,
+} from 'lucide-react'
+import {
+  Avatar,
+  Name,
+  Btn,
+  Modal,
+  Loader,
+  MediaView,
+  call,
+  when,
+  clock,
+  day,
+  other,
+  nameOf,
+  online,
+  label,
+} from './ui'
+const stickers = [
+  ['😸', 'Siap!'],
+  ['🤩', 'Gas!'],
+  ['🥹', 'Makasih'],
+  ['😂', 'WKWK'],
+  ['🤙', 'Santai'],
+  ['😴', 'Zzz…'],
+  ['🙌', 'Mantap!'],
+  ['👀', 'Serius?'],
+]
+const reactions = ['❤️', '😂', '🔥', '👍', '😭', '😮', '👏', '🥲']
+const emoji = [
+  ...reactions,
+  '😀',
+  '😁',
+  '😆',
+  '😅',
+  '🤣',
+  '😉',
+  '😊',
+  '🥰',
+  '😍',
+  '😘',
+  '😜',
+  '🫠',
+  '🫡',
+  '🤭',
+  '🤔',
+  '🥺',
+  '😆',
+  '😎',
+  '🤩',
+  '😔',
+  '😑',
+  '😵‍💫',
+  '😤',
+  '😱',
+  '🙃',
+  '😋',
+  '🤨',
+  '🫶',
+  '😴',
+  '💀',
+  '🤝',
+  '💪',
+  '👋',
+  '🙏',
+  '✨',
+  '💜',
+  '🍥',
+  '🌙',
+  '🦊',
+  '🎉',
+  '🗿',
+]
+function Stamp({ num }) {
+  return (
+    <div className={'stamp stamp' + num}>
+      <span>{stickers[num][0]}</span>
+      <b>{stickers[num][1]}</b>
+    </div>
+  )
+}
+function Member({ a, me, act, close }) {
+  const [report, write] = useState(''),
+    [err, setErr] = useState('')
+  const blocked = me.blocked.includes(a.id)
+  return (
+    <div className="stack">
+      <div className="row">
+        <Avatar a={a} size={58} />
+        <div className="flex">
+          <Name a={a} />
+          <small>@{a.username}</small>
+        </div>
+      </div>
+      {a.bio && <p className="wrap">{a.bio}</p>}
+      {a.id !== me.id && (
+        <>
+          <button
+            className="secondary"
+            onClick={async () => {
+              if (await act('block', { id: a.id, on: !blocked })) close()
+            }}
+          >
+            <ShieldBan />
+            {blocked ? 'Buka blokir' : 'Blokir pengguna'}
+          </button>
+          <textarea
+            maxLength={350}
+            placeholder="Alasan melaporkan pengguna"
+            value={report}
+            onChange={(e) => write(e.target.value)}
+          />
+          <button
+            className="secondary red"
+            disabled={!report.trim()}
+            onClick={async () => {
+              if (await act('report', { id: a.id, text: report }))
+                setErr('Laporan terkirim ke developer.')
+              else setErr('Laporan gagal dikirim.')
+            }}
+          >
+            <Flag />
+            Kirim laporan
+          </button>
+          {err && <p>{err}</p>}
+        </>
+      )}
+    </div>
+  )
+}
+export default function Thread({
+  d,
+  room: r,
+  back,
+  act,
+  toast,
+  phone,
+  wall,
+  more,
+}) {
+  const [text, set] = useState(''),
+    [modal, open] = useState(''),
+    [person, user] = useState(),
+    [op, menu] = useState(''),
+    [quote, reply] = useState(null),
+    [target, edit] = useState(null),
+    [picker, pick] = useState(''),
+    [busy, wait] = useState(false),
+    [photo, zoom] = useState(''),
+    [rec, recording] = useState(false),
+    [secs, count] = useState(0),
+    [query, find] = useState(''),
+    [filter, showSearch] = useState(false),
+    [bottom, near] = useState(true)
+  const scroll = useRef(),
+    input = useRef(),
+    file = useRef(),
+    lastTyping = useRef(0),
+    recorder = useRef(),
+    lastRead = useRef(null),
+    before = useRef(),
+    stick = useRef(true),
+    stopping = useRef(false)
+  const u = d.me,
+    a = other(r, d),
+    members = r.members.map((id) => d.users[id]),
+    typing = members.filter((x) => x.id !== u.id && x.typing === r.id),
+    f = d.settings.features
+  const muted = r.group ? !f.groups : a?.unavailable
+  const messages = r.messages || [],
+    m = messages.find((x) => x.id === op),
+    last = messages.at(-1)
+  const status = typing.length
+    ? (r.group ? typing[0].name + ' ' : '') + 'mengetik…'
+    : r.group
+      ? r.members.length + ' anggota'
+      : muted
+        ? 'Tidak tersedia'
+        : online(a, d.time)
+          ? 'Online'
+          : a?.seen
+            ? 'Terakhir dilihat ' + day(a.seen) + ' ' + clock(a.seen)
+            : '@' + a?.username
+  const filtered =
+    filter && query
+      ? messages.filter((m) =>
+          label(m).toLowerCase().includes(query.toLowerCase()),
+        )
+      : messages
+  function bottomNow() {
+    const el = scroll.current
+    if (el) {
+      el.scrollTop = el.scrollHeight
+      near(true)
+    }
+  }
+  useLayoutEffect(() => {
+    const el = scroll.current
+    if (before.current && before.current.first !== messages[0]?.id) {
+      el.scrollTop = el.scrollHeight - before.current.h
+      before.current = null
+      return
+    }
+    if (stick.current || bottom || last?.by === u.id) {
+      bottomNow()
+      stick.current = false
+    }
+  }, [last?.id, messages[0]?.id, filter])
+  useEffect(() => {
+    if (
+      !last ||
+      lastRead.current === last.id ||
+      !bottom ||
+      filter ||
+      !r.unread ||
+      document.hidden
+    )
+      return
+    lastRead.current = last.id
+    call('read', { room: r.id, id: last.id }).catch(
+      () => (lastRead.current = null),
+    )
+  }, [last?.id, bottom, r.unread, d.time, filter])
+  useEffect(() => {
+    const t = rec && setInterval(() => count((s) => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [rec])
+  useEffect(() => {
+    if (secs >= 120 && rec) stopRec(true)
+  }, [secs])
+  useEffect(
+    () => () => {
+      stopping.current = true
+      const cur = recorder.current
+      if (cur) {
+        cur.onstop = null
+        if (cur.state === 'recording') cur.stop()
+        cur.stream.getTracks().forEach((t) => t.stop())
+      }
+    },
+    [],
+  )
+  function setDraft(s) {
+    set(s)
+    const now = Date.now()
+    if (!s || now - lastTyping.current > 2800) {
+      lastTyping.current = now
+      call('typing', { room: r.id, on: !!s }).catch(() => {})
+    }
+  }
+  async function send({ attachment, sticker, voice } = {}) {
+    if (busy || muted) return
+    const value = (voice || sticker !== undefined ? '' : text).trim()
+    if (!value && !attachment && sticker === undefined) return
+    if (attachment && attachment.size > 4194304)
+      return toast('Maksimal 4 MB per file.')
+    wait(true)
+    pick('')
+    const result = target
+      ? await act('edit', { id: target.id, room: r.id, text: value })
+      : await act(
+          'send',
+          {
+            room: r.id,
+            text: value,
+            sticker,
+            reply: quote?.id,
+            nonce: crypto.randomUUID(),
+          },
+          attachment,
+        )
+    if (result) {
+      if (!voice && sticker === undefined) set('')
+      reply(null)
+      edit(null)
+      stick.current = true
+      requestAnimationFrame(bottomNow)
+    }
+    wait(false)
+  }
+  async function record() {
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+      return toast('Browser ini belum mendukung rekaman.')
+    let stream
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (stopping.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return
+      }
+      const type = [
+        'audio/webm;codecs=opus',
+        'audio/mp4',
+        'audio/ogg;codecs=opus',
+      ].find((t) => MediaRecorder.isTypeSupported(t))
+      const recorderInstance = new MediaRecorder(
+          stream,
+          type ? { mimeType: type } : {},
+        ),
+        parts = []
+      recorder.current = recorderInstance
+      recorderInstance.ondataavailable = (e) => {
+        if (e.data.size) parts.push(e.data)
+      }
+      recorderInstance.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop())
+        recording(false)
+        count(0)
+        if (recorderInstance.post && parts.length && !stopping.current) {
+          const fileType = recorderInstance.mimeType.split(';')[0]
+          send({
+            attachment: new File(
+              parts,
+              'Pesan suara.' + fileType.split('/')[1],
+              { type: fileType },
+            ),
+            voice: true,
+          })
+        }
+      }
+      recorderInstance.start()
+      recording(true)
+      count(0)
+      pick('')
+    } catch {
+      stream?.getTracks().forEach((t) => t.stop())
+      toast('Izinkan akses mikrofon buat merekam pesan.')
+    }
+  }
+  function stopRec(post) {
+    const current = recorder.current
+    if (current?.state === 'recording') {
+      current.post = post
+      current.stop()
+    }
+  }
+  function toMember(x) {
+    user(x)
+    open('Profil')
+  }
+  function action(x, fn, icon, cls = '') {
+    const I = icon
+    return (
+      <button type="button" className={'row action ' + cls} onClick={fn}>
+        <I size={18} />
+        {x}
+      </button>
+    )
+  }
+  function openQuote(id) {
+    const el = document.getElementById('m' + id)
+    if (!el) return toast('Muat pesan sebelumnya dulu.')
+    el.scrollIntoView({ block: 'center' })
+    el.animate([{ opacity: 0.3 }, { opacity: 1 }], {
+      duration: 550,
+      iterations: 2,
+    })
+  }
+  const wallpaper = wall.startsWith('data:image/')
+    ? {
+        backgroundImage:
+          'linear-gradient(#08071499,#080714bb),url("' + wall + '")',
+      }
+    : undefined
+  return (
+    <main
+      className={'stage thread bg-' + (wallpaper ? 'custom' : wall)}
+      style={wallpaper}
+    >
+      <header className="threadTop row">
+        <Btn icon={ArrowLeft} cls="mobile" label="Kembali" onClick={back} />
+        <button
+          className="row flex about"
+          onClick={() => (r.group ? open('Anggota grup') : toMember(a))}
+        >
+          <Avatar
+            a={a}
+            size={44}
+            group={r.group}
+            active={!r.group && online(a, d.time)}
+          />
+          <div className="flex">
+            {r.group ? <b className="cut">{r.title}</b> : <Name a={a} />}
+            <small
+              className={
+                'cut ' +
+                (typing.length || (!r.group && online(a, d.time))
+                  ? 'bright'
+                  : '')
+              }
+            >
+              {status}
+            </small>
+          </div>
+        </button>
+        {!r.group && f.calls && !muted && (
+          <>
+            <Btn
+              icon={Video}
+              label="Panggilan video"
+              onClick={() => phone.start(r, true)}
+            />
+            <Btn
+              icon={Phone}
+              label="Telepon"
+              onClick={() => phone.start(r, false)}
+            />
+          </>
+        )}
+        <Btn
+          label="Menu chat"
+          icon={EllipsisVertical}
+          onClick={() => open('Menu chat')}
+        />
+      </header>
+      {filter && (
+        <div className="search inThread">
+          <Search />
+          <input
+            autoFocus
+            type="search"
+            placeholder="Cari di pesan yang dimuat"
+            value={query}
+            onChange={(e) => find(e.target.value)}
+          />
+          <Btn
+            label="Tutup pencarian"
+            icon={X}
+            onClick={() => {
+              showSearch(false)
+              find('')
+            }}
+          />
+        </div>
+      )}
+      <div
+        className="history"
+        ref={scroll}
+        onClick={() => pick('')}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          near(el.scrollHeight - el.scrollTop - el.clientHeight < 100)
+        }}
+        onLoad={() => {
+          if (bottom) bottomNow()
+        }}
+      >
+        {r.older && messages.length < 500 && (
+          <button
+            className="date"
+            onClick={() => {
+              before.current = {
+                h: scroll.current.scrollHeight,
+                first: messages[0]?.id,
+              }
+              more()
+            }}
+          >
+            Muat pesan sebelumnya
+          </button>
+        )}
+        {!filtered.length && (
+          <div className="welcome">
+            <Avatar size={74} group={r.group} a={a} />
+            <h3>{nameOf(r, d)}</h3>
+            <small>
+              {filter
+                ? 'Pesan nggak ditemukan'
+                : r.group
+                  ? 'Sapa grup barumu!'
+                  : 'Kirim pesan pertama ke @' + a?.username}
+            </small>
+          </div>
+        )}
+        {filtered.map((item, i) => {
+          const mine = item.by === u.id,
+            author = d.users[item.by],
+            prev = filtered[i - 1],
+            quoted = messages.find((y) => y.id === item.reply)
+          const start =
+            !prev ||
+            new Date(prev.time).toDateString() !==
+              new Date(item.time).toDateString()
+          const reads = r.members.every((id) => r.read[id] >= item.time)
+          const rs = Object.values(item.reactions || {})
+          return (
+            <div key={item.id}>
+              {start && (
+                <div className="date">
+                  {new Date(item.time).toDateString() ===
+                  new Date().toDateString()
+                    ? 'Hari ini'
+                    : day(item.time)}
+                </div>
+              )}
+              <div
+                className={
+                  'line ' +
+                  (mine ? 'mine ' : '') +
+                  (prev?.by === item.by ? 'compact' : '')
+                }
+                id={'m' + item.id}
+              >
+                <div
+                  className={
+                    'bubble ' + (item.sticker != null ? 'sticker' : '')
+                  }
+                  onContextMenu={(e) => {
+                    e.preventDefault()
+                    if (!item.deleted) menu(item.id)
+                  }}
+                >
+                  {r.group && !mine && (
+                    <button className="author" onClick={() => toMember(author)}>
+                      {author.name}
+                    </button>
+                  )}
+                  {item.reply && (
+                    <button
+                      className="quote"
+                      onClick={() => openQuote(item.reply)}
+                    >
+                      <b>
+                        {quoted ? d.users[quoted.by]?.name : 'Pesan sebelumnya'}
+                      </b>
+                      <span className="cut">
+                        {quoted ? label(quoted) : 'Ketuk untuk melihat'}
+                      </span>
+                    </button>
+                  )}
+                  {item.file && <MediaView f={item.file} onPhoto={zoom} />}
+                  {item.sticker != null && <Stamp num={item.sticker} />}
+                  {item.deleted ? (
+                    <i className="removed">Pesan dihapus</i>
+                  ) : (
+                    item.text && (
+                      <span className="msg wrap" dir="auto">
+                        {item.text}
+                      </span>
+                    )
+                  )}
+                  <div className="time">
+                    {item.edited && !item.deleted ? 'diedit ' : ''}
+                    {clock(item.time)}
+                    {mine && (
+                      <CheckCheck size={16} className={reads ? 'seen' : ''} />
+                    )}
+                    {!item.deleted && (
+                      <button
+                        title="Opsi pesan"
+                        aria-label="Opsi pesan"
+                        onClick={() => menu(item.id)}
+                      >
+                        <ChevronDown size={14} />
+                      </button>
+                    )}
+                  </div>
+                  {rs.length > 0 && (
+                    <button className="reactions" onClick={() => menu(item.id)}>
+                      {[...new Set(rs)].join(' ')}{' '}
+                      {rs.length > 1 ? rs.length : ''}
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+      </div>
+      {!bottom && (
+        <Btn
+          icon={ArrowDown}
+          cls="down"
+          label="Pesan terkini"
+          onClick={bottomNow}
+        />
+      )}
+      <footer className="compose">
+        {muted ? (
+          <p className="note">
+            {r.group
+              ? 'Chat grup sedang dinonaktifkan.'
+              : 'Pesan ke akun ini dinonaktifkan.'}
+          </p>
+        ) : (
+          <>
+            {(target || quote) && (
+              <div className="row context">
+                <div className="flex">
+                  <small>
+                    {target ? 'Edit pesan' : 'Balas ' + d.users[quote.by].name}
+                  </small>
+                  <span className="cut">{label(target || quote)}</span>
+                </div>
+                <Btn
+                  label="Batal"
+                  icon={X}
+                  onClick={() => {
+                    if (target) set('')
+                    edit(null)
+                    reply(null)
+                  }}
+                />
+              </div>
+            )}
+            {picker && (
+              <div className="picker">
+                <div className="pills">
+                  <button
+                    className={picker === 'emoji' ? 'selected' : ''}
+                    onClick={() => pick('emoji')}
+                  >
+                    Emoji
+                  </button>
+                  <button
+                    className={picker === 'sticker' ? 'selected' : ''}
+                    onClick={() => pick('sticker')}
+                  >
+                    Stiker
+                  </button>
+                </div>
+                <div className={'emojiGrid ' + picker}>
+                  {picker === 'emoji'
+                    ? emoji.map((x, i) => (
+                        <button
+                          key={i}
+                          onClick={() => setDraft((text + x).slice(0, 3500))}
+                        >
+                          {x}
+                        </button>
+                      ))
+                    : stickers.map((x, i) => (
+                        <button
+                          aria-label={x[1]}
+                          key={i}
+                          onClick={() => send({ sticker: i })}
+                        >
+                          <Stamp num={i} />
+                        </button>
+                      ))}
+                </div>
+              </div>
+            )}
+            {rec ? (
+              <div className="row recorder">
+                <Btn
+                  icon={Trash2}
+                  label="Batalkan rekaman"
+                  cls="red"
+                  onClick={() => stopRec(false)}
+                />
+                <span className="flex">
+                  ● Merekam · {Math.floor(secs / 60)}:
+                  {String(secs % 60).padStart(2, '0')}
+                </span>
+                <Btn
+                  icon={Send}
+                  label="Kirim rekaman"
+                  cls="accent"
+                  onClick={() => stopRec(true)}
+                />
+              </div>
+            ) : (
+              <div className="row composer">
+                <div className="field">
+                  {!target && (
+                    <Btn
+                      label="Emoji dan stiker"
+                      icon={Smile}
+                      onClick={() => pick(picker ? '' : 'emoji')}
+                    />
+                  )}
+                  <textarea
+                    rows={1}
+                    ref={input}
+                    disabled={busy}
+                    placeholder={target ? 'Edit pesan' : 'Tulis pesan…'}
+                    value={text}
+                    maxLength={3500}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onFocus={() => pick('')}
+                    onKeyDown={(e) => {
+                      if (
+                        e.key === 'Enter' &&
+                        !e.nativeEvent.isComposing &&
+                        !e.shiftKey &&
+                        !matchMedia('(pointer:coarse)').matches
+                      ) {
+                        e.preventDefault()
+                        send()
+                      }
+                    }}
+                  />
+                  {f.files && !target && (
+                    <>
+                      <Btn
+                        label="Lampirkan file"
+                        icon={Paperclip}
+                        disabled={busy}
+                        onClick={() => file.current.click()}
+                      />
+                      <input
+                        hidden
+                        ref={file}
+                        type="file"
+                        accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.xlsx,.pptx,.csv"
+                        onChange={(e) => {
+                          const f = e.target.files[0]
+                          if (f) send({ attachment: f })
+                          e.target.value = ''
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
+                {busy ? (
+                  <span className="icon">
+                    <Loader />
+                  </span>
+                ) : text.trim() || target || !f.voice ? (
+                  <Btn
+                    icon={Send}
+                    cls="accent"
+                    label="Kirim pesan"
+                    disabled={!text.trim()}
+                    onClick={() => send()}
+                  />
+                ) : (
+                  <Btn
+                    icon={Mic}
+                    label="Rekam pesan suara"
+                    cls="accent"
+                    onClick={record}
+                  />
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </footer>
+      {m && !m.deleted && (
+        <Modal title="Opsi pesan" close={() => menu('')}>
+          <div className="reactionPicker">
+            {reactions.map((x) => (
+              <button
+                key={x}
+                className={m.reactions[u.id] === x ? 'selected' : ''}
+                onClick={() => {
+                  act('react', { room: r.id, id: m.id, emoji: x })
+                  menu('')
+                }}
+              >
+                {x}
+              </button>
+            ))}
+          </div>
+          {action(
+            'Balas',
+            () => {
+              menu('')
+              reply(m)
+              edit(null)
+              input.current.focus()
+            },
+            Reply,
+          )}
+          {m.text &&
+            action(
+              'Salin teks',
+              async () => {
+                try {
+                  await navigator.clipboard.writeText(m.text)
+                  toast('Pesan disalin.')
+                } catch {
+                  toast('Akses papan klip ditolak.')
+                }
+                menu('')
+              },
+              Copy,
+            )}
+          {u.id === m.by &&
+            m.text &&
+            action(
+              'Edit',
+              () => {
+                menu('')
+                reply(null)
+                edit(m)
+                set(m.text)
+                pick('')
+                input.current.focus()
+              },
+              Edit3,
+            )}
+          {m.by === u.id &&
+            action(
+              'Hapus untuk semua',
+              () => {
+                open('Hapus pesan')
+              },
+              Trash2,
+              'red',
+            )}
+        </Modal>
+      )}
+      {modal && (
+        <Modal title={modal} close={() => open('')}>
+          {modal === 'Hapus pesan' ? (
+            <div className="stack">
+              <p>Pesan ini akan dihapus untuk semua anggota chat.</p>
+              <button
+                className="primary danger"
+                onClick={async () => {
+                  if (await act('delete', { id: op, room: r.id })) {
+                    menu('')
+                    open('')
+                  }
+                }}
+              >
+                Hapus pesan
+              </button>
+            </div>
+          ) : modal === 'Profil' ? (
+            <Member a={person} me={u} act={act} close={() => open('')} />
+          ) : modal === 'Anggota grup' ? (
+            members.map((a) => (
+              <button
+                key={a.id}
+                className="row action"
+                onClick={() => toMember(a)}
+              >
+                <Avatar a={a} />
+                <div>
+                  <Name a={a} />
+                  <small>
+                    @{a.username}
+                    {a.id === r.admin ? ' · Pembuat grup' : ''}
+                  </small>
+                </div>
+              </button>
+            ))
+          ) : (
+            <>
+              {action(
+                'Cari pesan',
+                () => {
+                  showSearch(true)
+                  open('')
+                },
+                Search,
+              )}
+              {r.group
+                ? action('Anggota grup', () => open('Anggota grup'), Users)
+                : action(
+                    'Profil, blokir, dan laporkan',
+                    () => toMember(a),
+                    Info,
+                  )}
+            </>
+          )}
+        </Modal>
+      )}
+      {photo && (
+        <Modal title="Foto" wide close={() => zoom('')}>
+          <img src={photo} className="zoom" alt="Foto terlampir" />
+        </Modal>
+      )}
+    </main>
+  )
+}

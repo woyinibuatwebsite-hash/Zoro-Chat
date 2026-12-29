@@ -1,0 +1,589 @@
+import { createRoot } from 'react-dom/client'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import {
+  MessageCircle,
+  MessageCirclePlus,
+  Search,
+  Users,
+  Settings,
+  Phone,
+  PhoneIncoming,
+  PhoneOutgoing,
+  Video,
+  CircleDashed,
+  Megaphone,
+  LogOut,
+  CheckCheck,
+  Plus,
+  ArrowRight,
+  MessagesSquare,
+  ShieldCheck,
+  WifiOff,
+  Send,
+  Clock3,
+} from 'lucide-react'
+import {
+  call,
+  Avatar,
+  Name,
+  Brand,
+  Btn,
+  Loader,
+  when,
+  other,
+  label,
+  nameOf,
+  online,
+  Modal,
+  MediaView,
+} from './ui'
+import Login from './auth'
+import Thread from './thread'
+import { Preferences, Admin, NewChat, Status } from './panels'
+import usePhone from './phone'
+import './app.css'
+const nav = [
+  ['chat', 'Chat', MessageCircle],
+  ['status', 'Status', CircleDashed],
+  ['calls', 'Panggilan', Phone],
+  ['settings', 'Pengaturan', Settings],
+]
+function Menu({ page, go, me }) {
+  return (
+    <nav>
+      <img className="miniMark" src="/mark.svg" alt="ZORO" />
+      {nav.map(([key, title, Icon]) => (
+        <button
+          key={key}
+          onClick={() => go(key)}
+          aria-current={page === key ? 'page' : undefined}
+          aria-label={title}
+          title={title}
+        >
+          <Icon size={22} />
+          <span>{title}</span>
+        </button>
+      ))}
+      <button className="profile" title="Profil" onClick={() => go('settings')}>
+        <Avatar size={38} a={me} />
+      </button>
+    </nav>
+  )
+}
+function Chats({ d, start, room, select }) {
+  const [q, setQ] = useState(''),
+    [filter, setFilter] = useState(0)
+  const items = d.rooms.filter(
+    (r) =>
+      (
+        nameOf(r, d) +
+        ' ' +
+        (r.group ? '' : other(r, d)?.username) +
+        ' ' +
+        label(r.last)
+      )
+        .toLowerCase()
+        .includes(q.toLowerCase()) &&
+      (!filter || (filter === 1 ? r.unread : r.group)),
+  )
+  return (
+    <>
+      <div className="search">
+        <Search size={18} />
+        <input
+          type="search"
+          placeholder="Cari chat"
+          aria-label="Cari chat"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </div>
+      <div className="pills">
+        {['Semua', 'Belum dibaca', 'Grup'].map((x, i) => (
+          <button
+            className={filter === i ? 'selected' : ''}
+            onClick={() => setFilter(i)}
+            key={x}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+      <div className="scroll">
+        {items.length === 0 ? (
+          <div className="empty">
+            <span className="tint">{q ? <Search /> : <MessagesSquare />}</span>
+            <h3>
+              {!d.rooms.length
+                ? 'Belum ada chat'
+                : filter === 1
+                  ? 'Semua sudah dibaca'
+                  : 'Chat nggak ditemukan'}
+            </h3>
+            <p>
+              {!d.rooms.length
+                ? 'Cari username temanmu atau buat grup bareng.'
+                : filter === 1
+                  ? 'Pesan yang belum dibaca akan muncul di sini.'
+                  : 'Coba kata kunci atau filter lain.'}
+            </p>
+            {(!d.rooms.length || q) && (
+              <button className="primary" onClick={() => start(q)}>
+                <MessageCirclePlus /> Chat baru
+              </button>
+            )}
+          </div>
+        ) : (
+          items.map((r) => {
+            const a = other(r, d),
+              m = r.last,
+              typing = r.members.filter(
+                (id) => id !== d.me.id && d.users[id]?.typing === r.id,
+              )
+            return (
+              <button
+                key={r.id}
+                className={'chatRow ' + (room === r.id ? 'active' : '')}
+                onClick={() => select(r.id)}
+              >
+                <Avatar
+                  size={50}
+                  a={a}
+                  group={r.group}
+                  active={!r.group && online(a, d.time)}
+                />
+                <div className="flex">
+                  <div className="between">
+                    {r.group ? (
+                      <b className="cut">{r.title}</b>
+                    ) : (
+                      <Name a={a} />
+                    )}
+                    <small className={r.unread ? 'bright' : ''}>
+                      {when(m?.time || r.created)}
+                    </small>
+                  </div>
+                  <div className="between">
+                    <span
+                      className={
+                        'cut preview ' + (typing.length ? 'bright' : '')
+                      }
+                    >
+                      {typing.length ? (
+                        (r.group ? d.users[typing[0]].name + ' ' : '') +
+                        'mengetik…'
+                      ) : m ? (
+                        <>
+                          {m.by === d.me.id ? (
+                            <CheckCheck
+                              size={15}
+                              className={
+                                r.members.every((id) => r.read[id] >= m.time)
+                                  ? 'seen'
+                                  : ''
+                              }
+                            />
+                          ) : r.group ? (
+                            d.users[m.by]?.name + ' · '
+                          ) : (
+                            ''
+                          )}
+                          {label(m)}
+                        </>
+                      ) : r.group ? (
+                        'Grup dibuat'
+                      ) : (
+                        'Mulai ngobrol'
+                      )}
+                    </span>
+                    {r.unread > 0 && <span className="count">{r.unread}</span>}
+                  </div>
+                </div>
+              </button>
+            )
+          })
+        )}
+      </div>
+    </>
+  )
+}
+function History({ d, phone, select }) {
+  if (!d.calls?.length)
+    return (
+      <div className="empty">
+        <span className="tint">
+          <Phone />
+        </span>
+        <h3>Belum ada panggilan</h3>
+        <p>Buka chat pribadi untuk menelepon teman.</p>
+      </div>
+    )
+  return (
+    <div className="scroll">
+      {d.calls.map((c) => {
+        const mine = c.from === d.me.id,
+          a = d.users[mine ? c.to : c.from],
+          Icon = mine ? PhoneOutgoing : PhoneIncoming
+        return (
+          <div className="row cardRow" key={c.id}>
+            <button className="row flex" onClick={() => select(c.room)}>
+              <Avatar a={a} />
+              <div className="flex">
+                <Name a={a} />
+                <small className="row">
+                  <Icon size={14} />
+                  {c.answered ? when(c.time) : 'Tak terjawab · ' + when(c.time)}
+                </small>
+              </div>
+            </button>
+            <Btn
+              icon={c.video ? Video : Phone}
+              label="Telepon lagi"
+              onClick={() =>
+                phone.start(
+                  d.rooms.find((r) => r.id === c.room),
+                  c.video,
+                )
+              }
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+function Updates({ d, close }) {
+  return (
+    <Modal title="Pengumuman" close={close}>
+      <div className="stack">
+        {!d.announcements.length ? (
+          <p>Belum ada pengumuman dari developer.</p>
+        ) : (
+          d.announcements.map((n) => (
+            <article className="box" key={n.id}>
+              <div className="between">
+                <strong>
+                  {n.version ? 'Versi ' + n.version : 'ZORO Chat'}
+                </strong>
+                <small>{when(n.time)}</small>
+              </div>
+              <p className="wrap">{n.text}</p>
+            </article>
+          ))
+        )}
+      </div>
+    </Modal>
+  )
+}
+function App() {
+  const [config, setConfig] = useState(),
+    [d, setData] = useState(),
+    [page, setPage] = useState('chat'),
+    [popup, setPopup] = useState(''),
+    [seed, setSeed] = useState(''),
+    [room, setRoom] = useState(
+      new URLSearchParams(location.search).get('r') || '',
+    ),
+    [notice, setNotice] = useState(''),
+    [error, setError] = useState(''),
+    [limit, setLimit] = useState(60),
+    [stale, setStale] = useState(false),
+    [wall, setWall] = useState('night'),
+    [lastAnnouncement, setLast] = useState(''),
+    [ready, setReady] = useState(false)
+  const toastTimer = useRef(),
+    params = useRef(),
+    seq = useRef(0),
+    signed = useRef(false)
+  params.current = { room, limit, admin: popup === 'admin' }
+  const toast = useCallback((msg) => {
+    clearTimeout(toastTimer.current)
+    setNotice(msg)
+    toastTimer.current = setTimeout(() => setNotice(''), 3500)
+  }, [])
+  function reset(msg = '') {
+    signed.current = false
+    ++seq.current
+    setData(null)
+    setPopup('')
+    setPage('chat')
+    setRoom('')
+    setError(msg)
+    setReady(true)
+    setStale(false)
+  }
+  const sync = useCallback(async (first = false) => {
+    if (!signed.current && !first) return
+    const request = ++seq.current
+    try {
+      const x = await call('sync', {
+        ...params.current,
+        active: !document.hidden,
+      })
+      if (request !== seq.current) return
+      signed.current = true
+      setData(x)
+      setStale(false)
+      setError('')
+      setReady(true)
+    } catch (e) {
+      if (request !== seq.current) return
+      if (e.status === 401 || e.status === 403 || first) {
+        reset(e.status === 401 ? '' : e.message)
+        if (first && e.status !== 401) throw e
+      } else setStale(true)
+    }
+  }, [])
+  useEffect(() => {
+    fetch('/api/zoro', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then(async (c) => {
+        setConfig(c)
+        if (c.signed) await sync(true)
+        else setReady(true)
+      })
+      .catch(() => {
+        setConfig({})
+        reset('Gagal menghubungi server. Periksa koneksimu.')
+      })
+    const open = (e) => {
+      if (e.data?.room) select(e.data.room)
+    }
+    navigator.serviceWorker?.addEventListener('message', open)
+    return () => navigator.serviceWorker?.removeEventListener('message', open)
+  }, [])
+  const me = d?.me?.id
+  useEffect(() => {
+    if (me) {
+      setWall(localStorage.getItem('wall-' + me) || 'night')
+      setLast(localStorage.getItem('update-' + me) || '')
+    }
+  }, [me])
+  function updateWall(w) {
+    try {
+      localStorage.setItem('wall-' + me, w)
+      setWall(w)
+    } catch {
+      toast('Wallpaper terlalu besar untuk perangkat ini.')
+    }
+  }
+  const phone = usePhone(d, sync, toast)
+  useEffect(() => {
+    if (!me) return
+    let stop = false,
+      timer
+    async function poll() {
+      if (!document.hidden || phone.active) await sync()
+      if (!stop)
+        timer = setTimeout(
+          poll,
+          phone.active ? 1100 : stale ? 5500 : room ? 1900 : 3500,
+        )
+    }
+    poll()
+    const wake = () => {
+      if (!document.hidden) sync()
+    }
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('online', wake)
+    return () => {
+      stop = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', wake)
+      window.removeEventListener('online', wake)
+    }
+  }, [me, room, limit, popup === 'admin', phone.active, stale])
+  useEffect(() => {
+    document.title =
+      (d?.rooms?.reduce((n, r) => n + r.unread, 0)
+        ? '(' + d.rooms.reduce((n, r) => n + r.unread, 0) + ') '
+        : '') + 'ZORO Chat'
+  }, [d])
+  const act = useCallback(async (action, b = {}, file) => {
+    try {
+      const result = await call(action, b, file)
+      await sync()
+      return result
+    } catch (e) {
+      toast(e.message)
+      if (e.status === 401) reset()
+      return null
+    }
+  }, [])
+  const logout = async () => {
+    try {
+      await call('logout')
+      reset()
+    } catch (e) {
+      if ([401, 403].includes(e.status)) reset()
+      else toast('Keluar gagal. Periksa koneksi.')
+    }
+  }
+  function showUpdates() {
+    setPopup('updates')
+    const id = d.announcements[0]?.id || ''
+    localStorage.setItem('update-' + me, id)
+    setLast(id)
+  }
+  function select(id) {
+    setPage('chat')
+    setLimit(60)
+    setRoom(id)
+    setPopup('')
+  }
+  function start(q = '') {
+    setSeed(q)
+    setPopup('new')
+  }
+  function go(key) {
+    setPage(key)
+    setRoom('')
+    setPopup('')
+  }
+  const close = () => setPopup('')
+  if (!ready)
+    return (
+      <div className="center boot">
+        <Brand />
+        <Loader />
+      </div>
+    )
+  if (!d)
+    return (
+      <Login config={config} done={() => sync(true)} initialError={error} />
+    )
+  if (d.settings.maintenance && !d.me.owner)
+    return (
+      <div className="center boot">
+        <div className="glass login stack">
+          <Brand />
+          <h2>Lagi perawatan</h2>
+          <p>{d.settings.reason}</p>
+          <button className="secondary" onClick={logout}>
+            Keluar
+          </button>
+        </div>
+      </div>
+    )
+  const current = d.rooms.find((r) => r.id === room)
+  return (
+    <div className={'workspace ' + (room ? 'hasRoom' : '')}>
+      <Menu page={page} me={d.me} go={go} />
+      <aside className="left">
+        <div className="sideTitle between">
+          <Brand />
+          <div className="row">
+            {d.me.owner && (
+              <Btn
+                label="Panel developer"
+                icon={ShieldCheck}
+                onClick={() => setPopup('admin')}
+              />
+            )}
+            <Btn
+              cls={
+                d.announcements[0] && d.announcements[0].id !== lastAnnouncement
+                  ? 'dot'
+                  : ''
+              }
+              icon={Megaphone}
+              label="Pengumuman"
+              onClick={showUpdates}
+            />
+          </div>
+        </div>
+        {d.me.owner && d.settings.maintenance && (
+          <button onClick={() => setPopup('admin')} className="warn">
+            Mode perawatan aktif
+          </button>
+        )}
+        <div className="heading between">
+          <h2>{nav.find((x) => x[0] === page)[1]}</h2>
+          {page === 'chat' && (
+            <Btn
+              cls="accent"
+              icon={MessageCirclePlus}
+              label="Chat baru"
+              onClick={() => start()}
+            />
+          )}
+        </div>
+        {page === 'chat' ? (
+          <Chats {...{ d, start, room, select }} />
+        ) : page === 'calls' ? (
+          <History {...{ d, phone, select }} />
+        ) : page === 'status' ? (
+          <Status {...{ d, act, toast }} />
+        ) : (
+          <Preferences
+            {...{
+              config,
+              d,
+              act,
+              toast,
+              wall,
+              updateWall,
+              logout,
+              showUpdates,
+            }}
+            admin={() => setPopup('admin')}
+          />
+        )}
+      </aside>
+      {current ? (
+        <Thread
+          key={current.id}
+          {...{ d, act, toast, phone, wall }}
+          room={current}
+          back={() => select('')}
+          more={() => setLimit(limit + 60)}
+        />
+      ) : room ? (
+        <div className="center stage">
+          <Loader />
+          <button className="secondary" onClick={() => select('')}>
+            Kembali
+          </button>
+        </div>
+      ) : (
+        <main className="stage hero">
+          <div>
+            <span className="eyebrow">ZORO CHAT</span>
+            <h1>
+              Halo, {d.me.name.split(' ')[0]}
+              <span>.</span>
+            </h1>
+            <p>
+              {d.rooms.length
+                ? 'Pilih chat di sebelah kiri atau mulai obrolan baru.'
+                : 'Ajak temanmu gabung dan cari mereka lewat username.'}
+            </p>
+            <button className="primary" onClick={() => start()}>
+              Mulai chat <ArrowRight />
+            </button>
+          </div>
+        </main>
+      )}
+      {popup === 'new' && <NewChat {...{ d, act, seed, select, close }} />}
+      {popup === 'admin' && d.me.owner && (
+        <Admin {...{ d, act, close, toast }} />
+      )}
+      {popup === 'updates' && <Updates d={d} close={close} />}
+      {phone.view}
+      {stale && (
+        <div className="offline">
+          <WifiOff size={16} />
+          Menghubungkan ulang…
+        </div>
+      )}
+      {notice && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')).render(<App />)
+if ('serviceWorker' in navigator)
+  navigator.serviceWorker.register('/sw.js').catch(() => {})

@@ -1,0 +1,20 @@
+{
+  "name": "ZORO Chat",
+  "short_name": "ZORO",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "description": "Ngobrol bareng teman di ZORO Chat",
+  "background_color": "#100e1d",
+  "theme_color": "#100e1d",
+  "lang": "id",
+  "icons": [
+    { "src": "/app192.png", "sizes": "192x192", "type": "image/png" },
+    {
+      "src": "/app512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
