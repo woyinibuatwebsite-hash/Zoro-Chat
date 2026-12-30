@@ -1,4 +1,4 @@
-const CACHE = 'zoro-shell-3'
+const CACHE = 'zoro-shell-4'
 self.addEventListener('install', (e) =>
   e.waitUntil(
     (async () => {
@@ -58,7 +58,7 @@ self.addEventListener('push', (e) =>
       })
       if (tabs.some((t) => t.visibilityState === 'visible')) return
       const msg = e.data?.json() || {}
-      return self.registration.showNotification('ZORO Chat', {
+      return self.registration.showNotification('KAIZO Chat', {
         body: msg.body || 'Ada pesan baru',
         icon: '/app192.png',
         tag: 'zoro-' + (msg.room || 'info'),
