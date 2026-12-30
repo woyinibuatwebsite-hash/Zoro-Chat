@@ -516,7 +516,6 @@ export function Preferences({
                 Username
                 <input
                   className="input"
-                  disabled={!u.phoneLogin}
                   required
                   maxLength={24}
                   value={form.username}
