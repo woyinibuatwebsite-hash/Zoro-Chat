@@ -40,6 +40,7 @@ import {
   Btn,
   Loader,
   MediaView,
+  squarePhoto,
   Toggle,
   colors,
   when,
@@ -336,6 +337,25 @@ export function Preferences({
       wait(false)
     }
   }
+  async function changePhoto(e) {
+    const f = e.target.files[0]
+    e.target.value = ''
+    if (!f) return
+    wait(true)
+    setErr('')
+    try {
+      const small = await squarePhoto(f).catch(() => null)
+      if (!small) return setErr('Foto tidak bisa dibuka. Coba foto lain.')
+      if (await act('photo', {}, small)) toast('Foto profil diganti.')
+    } finally {
+      wait(false)
+    }
+  }
+  async function removePhoto() {
+    wait(true)
+    if (await act('photo')) toast('Foto profil dihapus.')
+    wait(false)
+  }
   function custom(e) {
     const f = e.target.files[0]
     if (!f) return
@@ -489,6 +509,32 @@ export function Preferences({
                 save('profile', form)
               }}
             >
+              <div className="row photoEdit">
+                <Avatar a={u} size={84} />
+                <div className="stack">
+                  <label className="secondary" aria-disabled={busy}>
+                    <Camera size={18} />
+                    {busy ? 'Menyimpan…' : u.photo ? 'Ganti foto' : 'Pilih foto'}
+                    <input
+                      type="file"
+                      hidden
+                      accept="image/*"
+                      disabled={busy}
+                      onChange={changePhoto}
+                    />
+                  </label>
+                  {u.photo && (
+                    <button
+                      type="button"
+                      className="red"
+                      disabled={busy}
+                      onClick={removePhoto}
+                    >
+                      Hapus foto
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="row avatarBoxes">
                 {colors.map((c, i) => (
                   <button

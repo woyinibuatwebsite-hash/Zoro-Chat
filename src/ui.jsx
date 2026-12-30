@@ -85,6 +85,8 @@ export const colors = [
   '#bc4c59',
 ]
 export function Avatar({ a, size = 46, active, group }) {
+  const [broken, fail] = useState('')
+  const photo = !group && a?.photo
   const style = {
     width: size,
     height: size,
@@ -100,6 +102,14 @@ export function Avatar({ a, size = 46, active, group }) {
         <Users size={size * 0.5} />
       ) : (
         Array.from(a?.name || '?')[0].toUpperCase()
+      )}
+      {photo && broken !== photo && (
+        <img
+          alt=""
+          src={urlOf({ id: photo })}
+          onError={() => fail(photo)}
+          draggable={false}
+        />
       )}
       {!!active && <i />}
     </span>
@@ -174,23 +184,52 @@ export function Modal({ title, children, close, wide = false }) {
     </dialog>
   )
 }
+export async function squarePhoto(file) {
+  const img = await createImageBitmap(file)
+  const side = Math.min(img.width, img.height),
+    canvas = document.createElement('canvas')
+  canvas.width = canvas.height = Math.min(512, side)
+  const pen = canvas.getContext('2d')
+  pen.fillStyle = '#fff'
+  pen.fillRect(0, 0, canvas.width, canvas.height)
+  pen.drawImage(
+    img,
+    (img.width - side) / 2,
+    (img.height - side) / 2,
+    side,
+    side,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  )
+  const blob = await new Promise((ok) =>
+    canvas.toBlob(ok, 'image/jpeg', 0.88),
+  )
+  return new File([blob], 'foto-profil.jpg', { type: 'image/jpeg' })
+}
 export function MediaView({ f, onPhoto, save }) {
   const src = urlOf(f)
+  const saveLink = (label) =>
+    save && (
+      <a className="saveMedia" href={src + '&save=1'} download={f.name}>
+        <Download size={17} /> {label}
+      </a>
+    )
   if (f.type === 'image')
     return (
-      <button type="button" className="photo" onClick={() => onPhoto?.(src)}>
-        <img loading="lazy" src={src} alt={f.name} />
-      </button>
+      <>
+        <button type="button" className="photo" onClick={() => onPhoto?.(src)}>
+          <img loading="lazy" src={src} alt={f.name} />
+        </button>
+        {saveLink('Download foto')}
+      </>
     )
   if (f.type === 'video')
     return (
       <>
         <video controls playsInline preload="metadata" src={src} />
-        {save && (
-          <a className="saveVideo" href={src + '&save=1'} download={f.name}>
-            <Download size={17} /> Download video
-          </a>
-        )}
+        {saveLink('Download video')}
       </>
     )
   if (f.type === 'voice') return <audio controls preload="metadata" src={src} />

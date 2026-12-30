@@ -31,9 +31,11 @@ import {
   Users,
   FileText,
   ImagePlus,
+  Download,
 } from 'lucide-react'
 import {
   Avatar,
+  urlOf,
   Name,
   Btn,
   Modal,
@@ -124,6 +126,18 @@ function Member({ a, me, act, close }) {
           <small>@{a.username}</small>
         </div>
       </div>
+      {a.photo && (
+        <div className="photoFull">
+          <img src={urlOf({ id: a.photo })} alt={'Foto profil ' + a.name} />
+          <a
+            className="saveMedia"
+            href={urlOf({ id: a.photo }) + '&save=1'}
+            download={'foto-' + a.username + '.jpg'}
+          >
+            <Download size={17} /> Download foto
+          </a>
+        </div>
+      )}
       {a.bio && <p className="wrap">{a.bio}</p>}
       {a.id !== me.id && (
         <>
