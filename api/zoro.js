@@ -132,9 +132,10 @@ export default async function handler(req, res) {
         allowed(db, u)
         return accessFile(db, u, id)
       })
+      const save = f.type === 'document' || url.searchParams.has('save')
       if (f.external) {
         res.statusCode = 302
-        res.setHeader('Location', await signDownload(f.id))
+        res.setHeader('Location', await signDownload(f.id, save && f.name))
         return res.end()
       }
       const file = await media(f.id)
@@ -147,7 +148,7 @@ export default async function handler(req, res) {
       )
       res.setHeader(
         'Content-Disposition',
-        (f.type === 'document' ? 'attachment' : 'inline') +
+        (save ? 'attachment' : 'inline') +
           "; filename*=UTF-8''" +
           encodeURIComponent(f.name),
       )
