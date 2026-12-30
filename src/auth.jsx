@@ -111,7 +111,7 @@ export default function Login({ config, done, initialError }) {
               ? 'Pilih username biar teman bisa nemuin kamu.'
               : verify
                 ? 'Masukkan kode yang dikirim ke ' + number + '.'
-                : 'Masuk ke ZORO Chat untuk mulai ngobrol.'}
+                : 'Masuk ke KAIZO Chat untuk mulai ngobrol.'}
           </p>
           {!verify && (
             <div className="switcher">
@@ -323,10 +323,10 @@ export default function Login({ config, done, initialError }) {
             installInfo
           ) : popup === 'Bantuan' ? (
             <div className="stack copy">
-              <h3>Baru di ZORO?</h3>
+              <h3>Baru di KAIZO?</h3>
               <p>
                 Pilih <b>Daftar sekarang</b>. Setelah masuk, ketuk tombol chat
-                baru dan cari username teman yang juga punya akun ZORO.
+                baru dan cari username teman yang juga punya akun KAIZO.
               </p>
               <h3>Masuk lewat SMS</h3>
               <p>
@@ -351,7 +351,7 @@ export default function Login({ config, done, initialError }) {
               <p>
                 Pesan dan file disimpan di server dalam bentuk terenkripsi.
                 Server bisa membaca data untuk menampilkannya ke anggota chat.
-                ZORO belum menggunakan enkripsi end-to-end untuk pesan.
+                KAIZO belum menggunakan enkripsi end-to-end untuk pesan.
               </p>
               <p>
                 Sesi masuk disimpan hingga 30 hari di perangkat ini. Jangan lupa

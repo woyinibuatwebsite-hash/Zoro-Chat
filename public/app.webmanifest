@@ -1,10 +1,10 @@
 {
-  "name": "ZORO Chat",
-  "short_name": "ZORO",
+  "name": "KAIZO Chat",
+  "short_name": "KAIZO",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "description": "Ngobrol bareng teman di ZORO Chat",
+  "description": "Ngobrol bareng teman di KAIZO Chat",
   "background_color": "#100e1d",
   "theme_color": "#100e1d",
   "lang": "id",

@@ -419,7 +419,7 @@ export function Preferences({
         click={() => open('Keluar')}
       />
       <p className="version">
-        ZORO Chat · {d.announcements.find((x) => x.version)?.version || '1.0.0'}
+        KAIZO Chat · {d.announcements.find((x) => x.version)?.version || '1.0.0'}
       </p>
       {modal && (
         <Modal title={modal} close={close}>
@@ -602,7 +602,7 @@ export function Preferences({
               }}
             >
               <p>
-                Khusus pemilik ZORO Chat. Kode aktivasi hanya bisa dipakai
+                Khusus pemilik KAIZO Chat. Kode aktivasi hanya bisa dipakai
                 sekali dan akan terikat ke akun <b>@{u.username}</b>.
               </p>
               <input

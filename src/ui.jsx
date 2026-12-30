@@ -124,7 +124,7 @@ export function Brand() {
   return (
     <div className="brand">
       <img alt="" src="/mark.svg" />
-      <strong>ZORO</strong>
+      <strong>KAIZO</strong>
       <span>Chat</span>
     </div>
   )
