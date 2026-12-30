@@ -51,7 +51,7 @@ const nav = [
 function Menu({ page, go, me }) {
   return (
     <nav>
-      <img className="miniMark" src="/mark.svg" alt="ZORO" />
+      <img className="miniMark" src="/mark.svg" alt="KAIZO" />
       {nav.map(([key, title, Icon]) => (
         <button
           key={key}
@@ -263,7 +263,7 @@ function Updates({ d, close }) {
             <article className="box" key={n.id}>
               <div className="between">
                 <strong>
-                  {n.version ? 'Versi ' + n.version : 'ZORO Chat'}
+                  {n.version ? 'Versi ' + n.version : 'KAIZO Chat'}
                 </strong>
                 <small>{when(n.time)}</small>
               </div>
@@ -414,7 +414,7 @@ function App() {
     document.title =
       (d?.rooms?.reduce((n, r) => n + r.unread, 0)
         ? '(' + d.rooms.reduce((n, r) => n + r.unread, 0) + ') '
-        : '') + 'ZORO Chat'
+        : '') + 'KAIZO Chat'
   }, [d])
   const act = useCallback(async (action, b = {}, file) => {
     try {
@@ -566,7 +566,7 @@ function App() {
       ) : (
         <main className="stage hero">
           <div>
-            <span className="eyebrow">ZORO CHAT</span>
+            <span className="eyebrow">KAIZO CHAT</span>
             <h1>
               Halo, {d.me.name.split(' ')[0]}
               <span>.</span>
