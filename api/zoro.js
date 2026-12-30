@@ -140,6 +140,8 @@ export default async function handler(req, res) {
       }
       const file = await media(f.id)
       check(file, 'File tidak ditemukan.', 404)
+      if (f.profile)
+        res.setHeader('Cache-Control', 'private, max-age=86400, immutable')
       res.setHeader('Content-Type', f.mime)
       res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
       res.setHeader(
@@ -185,10 +187,16 @@ export default async function handler(req, res) {
       } catch {
         check(false, 'Informasi file tidak valid.', 400)
       }
-      check(['send', 'story'].includes(b.action))
+      check(['send', 'story', 'photo'].includes(b.action))
       check(
         typeof b.mime === 'string' && Object.hasOwn(kinds, b.mime),
         'Format file belum didukung.',
+        400,
+      )
+      check(
+        b.action !== 'photo' ||
+          ['image/jpeg', 'image/png', 'image/webp'].includes(b.mime),
+        'Pakai foto JPG, PNG, atau WebP.',
         400,
       )
     } else b = await read(req, false)
@@ -297,6 +305,11 @@ export default async function handler(req, res) {
     let upload
     if (binary) {
       const body = await read(req, true)
+      check(
+        b.action !== 'photo' || body.length <= 1024 * 1024,
+        'Foto profil maksimal 1 MB.',
+        413,
+      )
       upload = {
         id: uid(),
         type: kinds[b.mime],
@@ -311,9 +324,11 @@ export default async function handler(req, res) {
         const u = current(db, raw)
         allowed(db, u)
         check(
-          b.action === 'story'
-            ? db.settings.features.stories
-            : db.rooms.some((r) => r.id === b.room && r.members.includes(u.id)),
+          b.action === 'photo'
+            ? true
+            : b.action === 'story'
+              ? db.settings.features.stories
+              : db.rooms.some((r) => r.id === b.room && r.members.includes(u.id)),
         )
       })
       await media(upload.id, body)
