@@ -288,23 +288,55 @@ export default function Thread({
     if (busy || muted) return
     const value = (voice || sticker !== undefined ? '' : text).trim()
     if (!value && !attachment && sticker === undefined) return
-    if (attachment && attachment.size > 4194304)
-      return toast('Maksimal 4 MB per file.')
+    if (attachment && attachment.size > 50 * 1024 * 1024)
+      return toast('Maksimal 50 MB per file.')
     wait(true)
     pick('')
-    const result = target
-      ? await act('edit', { id: target.id, room: r.id, text: value })
-      : await act(
-          'send',
-          {
-            room: r.id,
-            text: value,
-            sticker,
-            reply: quote?.id,
-            nonce: crypto.randomUUID(),
+    let result
+    if (target)
+      result = await act('edit', { id: target.id, room: r.id, text: value })
+    else if (attachment && attachment.size > 4 * 1024 * 1024) {
+      const mime = (attachment.type || 'application/octet-stream').split(';')[0]
+      try {
+        const info = await call('uploadUrl', {
+          name: attachment.name,
+          size: attachment.size,
+          mime,
+        })
+        const put = await fetch(info.upload, {
+          method: 'PUT',
+          headers: { 'content-type': mime, 'x-upsert': 'true' },
+          body: attachment,
+        })
+        if (!put.ok) throw new Error('upload gagal')
+        result = await act('send', {
+          room: r.id,
+          text: value,
+          reply: quote?.id,
+          external: {
+            id: info.id,
+            name: attachment.name,
+            size: attachment.size,
+            mime,
           },
-          attachment,
-        )
+          nonce: crypto.randomUUID(),
+        })
+      } catch (e) {
+        wait(false)
+        return toast('Gagal mengunggah file besar. Coba lagi.')
+      }
+    } else
+      result = await act(
+        'send',
+        {
+          room: r.id,
+          text: value,
+          sticker,
+          reply: quote?.id,
+          nonce: crypto.randomUUID(),
+        },
+        attachment,
+      )
     if (result) {
       if (!voice && sticker === undefined) set('')
       reply(null)
