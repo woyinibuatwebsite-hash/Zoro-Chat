@@ -1,5 +1,5 @@
 import webpush from 'web-push'
-import { transaction, uid, hint, media } from '../lib/store.js'
+import { transaction, uid, hint, media, signUpload, signDownload } from '../lib/store.js'
 import {
   allowed,
   check,
@@ -132,6 +132,11 @@ export default async function handler(req, res) {
         allowed(db, u)
         return accessFile(db, u, id)
       })
+      if (f.external) {
+        res.statusCode = 302
+        res.setHeader('Location', await signDownload(f.id))
+        return res.end()
+      }
       const file = await media(f.id)
       check(file, 'File tidak ditemukan.', 404)
       res.setHeader('Content-Type', f.mime)
@@ -261,6 +266,27 @@ export default async function handler(req, res) {
           return { ok: true }
         }),
       )
+    if (action === 'uploadUrl') {
+      check(
+        typeof b.mime === 'string' && Object.hasOwn(kinds, b.mime),
+        'Format file belum didukung.',
+        400,
+      )
+      check(
+        Number.isInteger(b.size) && b.size > 0 && b.size <= 50 * 1024 * 1024,
+        'File maksimal 50 MB.',
+        413,
+      )
+      const who = await transaction((db) => {
+        const u = current(db, raw)
+        allowed(db, u)
+        check(db.settings.features.files, 'Fitur ini sedang dinonaktifkan.')
+        return u.id
+      })
+      await throttle('upload', who, 30)
+      const fid = uid()
+      return json({ id: fid, upload: await signUpload(fid) })
+    }
     const account = await transaction((db) => current(db, raw))
     const id = account.id
     if (action === 'removeAccount') await verifyRemoval(account, b)
@@ -291,6 +317,31 @@ export default async function handler(req, res) {
       })
       await media(upload.id, body)
       pending = upload.id
+    }
+    if (!binary && action === 'send' && b.external) {
+      const ex = b.external
+      check(
+        typeof ex.mime === 'string' && Object.hasOwn(kinds, ex.mime),
+        'Format file belum didukung.',
+        400,
+      )
+      check(/^[0-9a-f]{28}$/.test(ex.id), 'Berkas tidak sah.', 400)
+      check(
+        Number.isInteger(ex.size) && ex.size > 0 && ex.size <= 50 * 1024 * 1024,
+        'File maksimal 50 MB.',
+        413,
+      )
+      upload = {
+        id: ex.id,
+        type: kinds[ex.mime],
+        mime: ex.mime,
+        name:
+          String(ex.name || 'File')
+            .replace(/[\u0000-\u001f/\\]/g, '')
+            .slice(0, 140) || 'Media',
+        size: ex.size,
+        external: true,
+      }
     }
     const out = await transaction((db) => {
       const u = current(db, raw),
