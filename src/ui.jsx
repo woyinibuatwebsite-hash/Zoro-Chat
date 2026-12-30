@@ -174,7 +174,7 @@ export function Modal({ title, children, close, wide = false }) {
     </dialog>
   )
 }
-export function MediaView({ f, onPhoto }) {
+export function MediaView({ f, onPhoto, save }) {
   const src = urlOf(f)
   if (f.type === 'image')
     return (
@@ -183,7 +183,16 @@ export function MediaView({ f, onPhoto }) {
       </button>
     )
   if (f.type === 'video')
-    return <video controls playsInline preload="metadata" src={src} />
+    return (
+      <>
+        <video controls playsInline preload="metadata" src={src} />
+        {save && (
+          <a className="saveVideo" href={src + '&save=1'} download={f.name}>
+            <Download size={17} /> Download video
+          </a>
+        )}
+      </>
+    )
   if (f.type === 'voice') return <audio controls preload="metadata" src={src} />
   return (
     <a className="row doc" href={src} download={f.name}>

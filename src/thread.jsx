@@ -653,7 +653,7 @@ export default function Thread({
                       </span>
                     </a>
                   )}
-                  {item.file && <MediaView f={item.file} onPhoto={zoom} />}
+                  {item.file && <MediaView f={item.file} onPhoto={zoom} save />}
                   {item.sticker != null && <Stamp num={item.sticker} />}
                   {item.deleted ? (
                     <i className="removed">Pesan dihapus</i>

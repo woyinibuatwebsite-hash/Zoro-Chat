@@ -1603,6 +1603,23 @@ textarea.storyText:not(.composer textarea) {
   border-radius: 10px;
   object-fit: contain;
 }
+.saveVideo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #100d252b;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.saveVideo:hover {
+  background: #100d2555;
+}
 .bubble audio {
   display: block;
   max-width: 100%;
