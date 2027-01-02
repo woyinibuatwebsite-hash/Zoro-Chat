@@ -10,6 +10,12 @@ import {
   verifyRemoval,
 } from '../lib/security.js'
 import { accessFile, state, mutate, search } from '../lib/chat.js'
+import {
+  planJonathanReply,
+  groqReply,
+  insertBotMessage,
+  FALLBACKS,
+} from '../lib/jonathan.js'
 const env = process.env,
   prod = !!env.VERCEL,
   cookie = prod ? '__Host-zoro' : 'zoro',
@@ -385,6 +391,42 @@ export default async function handler(req, res) {
       ...(out.remove || []).map((x) => media(x, null)),
       notify(out.subs, out.body, out.room),
     ])
+    if (action === 'send' && !upload && typeof b.text === 'string') {
+      try {
+        const plan = await transaction((db) =>
+          planJonathanReply(db, id, b.room, b.text),
+        )
+        if (plan) {
+          await hint(
+            'active-' + plan.botId,
+            { seen: Date.now(), typing: plan.roomId },
+            86400,
+          )
+          let reply
+          try {
+            await throttle('jonathan', id, 8)
+            reply = await groqReply({
+              apiKey: env.GROQ_API_KEY,
+              history: plan.history,
+              senderUsername: plan.senderUsername,
+            })
+          } catch {
+            reply = { text: FALLBACKS.rateLimit }
+          }
+          await transaction(
+            (db) => insertBotMessage(db, plan, reply.text, uid),
+            true,
+          )
+          await hint(
+            'active-' + plan.botId,
+            { seen: Date.now(), typing: null },
+            86400,
+          )
+        }
+      } catch (e) {
+        console.error('Jonathan reply failed', e.name)
+      }
+    }
     json({ ok: true, room: out.room, call: out.call })
   } catch (e) {
     if (pending) await media(pending, null).catch(() => {})
