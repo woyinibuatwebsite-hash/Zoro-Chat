@@ -358,6 +358,7 @@ export function Preferences({
   }
   function custom(e) {
     const f = e.target.files[0]
+    e.target.value = ''
     if (!f) return
     if (
       f.size > 2100000 ||
@@ -626,8 +627,8 @@ export function Preferences({
             </div>
           ) : modal === 'Akun diblokir' ? (
             <>
-              {!u.blocked.length && <p>Tidak ada akun diblokir.</p>}
-              {u.blocked.map((id) => (
+              {!(u.blocked || []).length && <p>Tidak ada akun diblokir.</p>}
+              {(u.blocked || []).map((id) => (
                 <div key={id} className="between cardRow">
                   <Name a={d.users[id]} />
                   <button
@@ -909,7 +910,7 @@ export function Admin({ d, act, close, toast }) {
                 <div className="between">
                   <strong>Mode perawatan</strong>
                   <Toggle
-                    disabled={busy || !reason.trim()}
+                    disabled={busy || (!active && !reason.trim())}
                     label="Perawatan"
                     on={active}
                     click={() => run('maintenance', { on: !active, reason })}

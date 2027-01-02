@@ -132,6 +132,10 @@ export default function usePhone(d, sync, toast) {
     if (msg) toast(msg)
   }
   async function connect(l, offer) {
+    if (!l || l.connecting) return
+    l.connecting = true
+    clearTimeout(l.timer)
+    l.timer = setTimeout(() => hang(true, 'Tidak ada jawaban.'), 60000)
     if (!navigator.mediaDevices?.getUserMedia || !window.RTCPeerConnection) {
       hang(true, 'Panggilan belum tersedia di browser ini.')
       return

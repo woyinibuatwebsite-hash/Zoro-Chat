@@ -41,7 +41,9 @@ self.addEventListener('fetch', (e) => {
       try {
         const res = await fetch(e.request)
         if (res.ok && u.search === '')
-          await (await caches.open(CACHE)).put(e.request, res.clone())
+          try {
+            await (await caches.open(CACHE)).put(e.request, res.clone())
+          } catch {}
         return res
       } catch {
         return (await caches.match(u.pathname)) || Response.error()
@@ -57,11 +59,17 @@ self.addEventListener('push', (e) =>
         includeUncontrolled: true,
       })
       if (tabs.some((t) => t.visibilityState === 'visible')) return
-      const msg = e.data?.json() || {}
+      let msg = {}
+      try {
+        msg = e.data?.json() || {}
+      } catch {
+        msg = { body: e.data?.text() }
+      }
       return self.registration.showNotification('KAIZO Chat', {
         body: msg.body || 'Ada pesan baru',
         icon: '/app192.png',
         tag: 'zoro-' + (msg.room || 'info'),
+        renotify: true,
         data: { room: msg.room },
       })
     })(),

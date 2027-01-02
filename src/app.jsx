@@ -170,7 +170,7 @@ function Chats({ d, start, room, select }) {
                       }
                     >
                       {typing.length ? (
-                        (r.group ? d.users[typing[0]].name + ' ' : '') +
+                        (r.group ? (d.users[typing[0]]?.name || 'Teman') + ' ' : '') +
                         'mengetik…'
                       ) : m ? (
                         <>
@@ -178,7 +178,7 @@ function Chats({ d, start, room, select }) {
                             <CheckCheck
                               size={15}
                               className={
-                                r.members.every((id) => r.read[id] >= m.time)
+                                r.members.every((id) => (r.read?.[id] || 0) >= m.time)
                                   ? 'seen'
                                   : ''
                               }
@@ -297,6 +297,12 @@ function App() {
     seq = useRef(0),
     signed = useRef(false)
   params.current = { room, limit, admin: popup === 'admin' }
+  useEffect(() => {
+    if (d?.rooms && room && !d.rooms.some((r) => r.id === room)) {
+      setRoom('')
+      history.replaceState(null, '', location.pathname)
+    }
+  }, [d, room])
   const toast = useCallback((msg) => {
     clearTimeout(toastTimer.current)
     setNotice(msg)
@@ -336,8 +342,14 @@ function App() {
     }
   }, [])
   useEffect(() => {
-    fetch('/api/zoro', { cache: 'no-store' })
-      .then((r) => r.json())
+    fetch('/api/zoro', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(15000),
+    })
+      .then((r) => {
+        if (!r.ok) throw Error('server')
+        return r.json()
+      })
       .then(async (c) => {
         setConfig(c)
         if (c.signed) await sync(true)

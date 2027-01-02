@@ -413,6 +413,8 @@ export default async function handler(req, res) {
           } catch {
             reply = { text: FALLBACKS.rateLimit }
           }
+          if (reply.fallback)
+            console.error('Jonathan fallback', reply.reason || 'rate-limit')
           await transaction(
             (db) => insertBotMessage(db, plan, reply.text, uid),
             true,

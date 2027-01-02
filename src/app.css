@@ -2119,7 +2119,7 @@ textarea.storyText:not(.composer textarea) {
     width: auto;
     font-size: 21px;
   }
-  .dialog {
+  dialog {
     max-height: 86dvh;
   }
   .phoneOverlay {

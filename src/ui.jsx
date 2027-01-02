@@ -52,7 +52,8 @@ export function when(t) {
   const date = new Date(t)
   return date.toDateString() === new Date().toDateString() ? clock(t) : day(t)
 }
-export const online = (a, now = Date.now()) => a?.seen && now - a.seen < 50000
+export const online = (a, now = Date.now()) =>
+  a?.seen && now - a.seen < 50000 && now - a.seen > -5000
 export const other = (r, state) =>
   state.users[r.members.find((id) => id !== state.me.id)]
 export const nameOf = (r, d) =>
@@ -67,7 +68,7 @@ export const label = (m) =>
             video: 'Video',
             voice: 'Pesan suara',
             document: m.file.name,
-          }[m.file.type]
+          }[m.file.type] || 'File'
         : m?.location
           ? 'Lokasi'
           : m?.sticker != null
@@ -93,7 +94,7 @@ export function Avatar({ a, size = 46, active, group }) {
     fontSize: size * 0.39,
     background:
       'linear-gradient(145deg,' +
-      colors[group ? 0 : a?.avatar || 0] +
+      colors[group ? 0 : Math.min(7, Math.max(0, a?.avatar || 0))] +
       ' 10%,#241640 132%)',
   }
   return (

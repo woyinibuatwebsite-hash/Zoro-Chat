@@ -41,7 +41,12 @@ export default function Login({ config, done, initialError }) {
     sms = ['sms', 'verify'].includes(mode),
     verify = mode === 'verify',
     reg = mode === 'register',
-    number = prefix + phone.replace(/\D/g, '').replace(/^0+/, '')
+    number =
+      prefix +
+      phone
+        .replace(/\D/g, '')
+        .replace(new RegExp('^' + prefix.replace(/\D/g, '')), '')
+        .replace(/^0+/, '')
   const change = (x) => {
     setMode(x)
     setError('')
@@ -63,7 +68,7 @@ export default function Login({ config, done, initialError }) {
           : { username: user.trim(), password: pass, name: name.trim() },
       )
       if (act === 'sms') {
-        change('verify')
+        if (mode !== 'verify') change('verify')
         setNext(Date.now() + 60000)
       } else await done()
     } catch (e) {

@@ -106,6 +106,7 @@ const emoji = [
   '🗿',
 ]
 function Stamp({ num }) {
+  if (!stickers[num]) return null
   return (
     <div className={'stamp stamp' + num}>
       <span>{stickers[num][0]}</span>
@@ -116,7 +117,8 @@ function Stamp({ num }) {
 function Member({ a, me, act, close }) {
   const [report, write] = useState(''),
     [err, setErr] = useState('')
-  const blocked = me.blocked.includes(a.id)
+  const blocked = (me.blocked || []).includes(a?.id)
+  if (!a) return <p className="note">Pengguna tidak tersedia.</p>
   return (
     <div className="stack">
       <div className="row">
@@ -210,10 +212,10 @@ export default function Thread({
     stopping = useRef(false)
   const u = d.me,
     a = other(r, d),
-    members = r.members.map((id) => d.users[id]),
+    members = r.members.map((id) => d.users[id]).filter(Boolean),
     typing = members.filter((x) => x.id !== u.id && x.typing === r.id),
     f = d.settings.features
-  const muted = r.group ? !f.groups : a?.unavailable
+  const muted = r.group ? !f.groups : !a || a.unavailable
   const messages = r.messages || [],
     m = messages.find((x) => x.id === op),
     last = messages.at(-1),
@@ -361,13 +363,16 @@ export default function Thread({
     wait(false)
   }
   async function record() {
+    if (recorder.current?.state === 'recording' || recorder.current === 'starting') return
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
       return toast('Browser ini belum mendukung rekaman.')
+    recorder.current = 'starting'
     let stream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (stopping.current) {
         stream.getTracks().forEach((t) => t.stop())
+        recorder.current = null
         return
       }
       const type = [
@@ -387,6 +392,7 @@ export default function Thread({
       recorderInstance.onstop = () => {
         stream.getTracks().forEach((t) => t.stop())
         recording(false)
+        recorder.current = null
         count(0)
         if (recorderInstance.post && parts.length && !stopping.current) {
           const fileType = recorderInstance.mimeType.split(';')[0]
@@ -405,6 +411,7 @@ export default function Thread({
       count(0)
       pick('')
     } catch {
+      recorder.current = null
       stream?.getTracks().forEach((t) => t.stop())
       toast('Izinkan akses mikrofon buat merekam pesan.')
     }
@@ -420,10 +427,10 @@ export default function Thread({
     if (busy || muted) return
     if (!navigator.geolocation)
       return toast('Perangkat tidak mendukung lokasi.')
+    wait(true)
     toast('Mengambil lokasi…')
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        wait(true)
         const ok = await act('send', {
           room: r.id,
           text: '',
@@ -438,7 +445,10 @@ export default function Thread({
         }
         wait(false)
       },
-      () => toast('Izinkan akses lokasi di browser.'),
+      () => {
+        wait(false)
+        toast('Izinkan akses lokasi di browser.')
+      },
       { enableHighAccuracy: true, timeout: 10000 },
     )
   }
@@ -598,7 +608,7 @@ export default function Thread({
             !prev ||
             new Date(prev.time).toDateString() !==
               new Date(item.time).toDateString()
-          const reads = r.members.every((id) => r.read[id] >= item.time)
+          const reads = r.members.every((id) => (r.read?.[id] || 0) >= item.time)
           const rs = Object.values(item.reactions || {})
           return (
             <div key={item.id}>
@@ -629,7 +639,7 @@ export default function Thread({
                 >
                   {r.group && !mine && (
                     <button className="author" onClick={() => toMember(author)}>
-                      {author.name}
+                      {author?.name || 'Pengguna'}
                     </button>
                   )}
                   {item.reply && (
@@ -667,8 +677,8 @@ export default function Thread({
                       </span>
                     </a>
                   )}
-                  {item.file && <MediaView f={item.file} onPhoto={zoom} save />}
-                  {item.sticker != null && <Stamp num={item.sticker} />}
+                  {item.file && !item.deleted && <MediaView f={item.file} onPhoto={zoom} save />}
+                  {item.sticker != null && !item.deleted && <Stamp num={item.sticker} />}
                   {item.deleted ? (
                     <i className="removed">Pesan dihapus</i>
                   ) : (
@@ -727,7 +737,7 @@ export default function Thread({
               <div className="row context">
                 <div className="flex">
                   <small>
-                    {target ? 'Edit pesan' : 'Balas ' + d.users[quote.by].name}
+                    {target ? 'Edit pesan' : 'Balas ' + (d.users[quote.by]?.name || 'teman')}
                   </small>
                   <span className="cut">{label(target || quote)}</span>
                 </div>
@@ -891,7 +901,7 @@ export default function Thread({
             {reactions.map((x) => (
               <button
                 key={x}
-                className={m.reactions[u.id] === x ? 'selected' : ''}
+                className={m.reactions?.[u.id] === x ? 'selected' : ''}
                 onClick={() => {
                   act('react', { room: r.id, id: m.id, emoji: x })
                   menu('')
@@ -1048,13 +1058,17 @@ export default function Thread({
               <button
                 key={x.id}
                 className="row action"
+                disabled={busy}
                 onClick={async () => {
+                  if (busy) return
+                  wait(true)
                   const ok = await act('forward', {
                     room: x.id,
                     from: r.id,
                     id: fwd.id,
                     nonce: crypto.randomUUID(),
                   })
+                  wait(false)
                   forward(null)
                   if (ok) toast('Pesan diteruskan.')
                 }}
