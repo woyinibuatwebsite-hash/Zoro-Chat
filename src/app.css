@@ -2265,3 +2265,6 @@ textarea.storyText:not(.composer textarea) {
   .jonathanFabText small{display:none}
   .jonathanFab{padding:7px 14px 7px 7px}
 }
+
+.rowMenuHint{opacity:.45;flex:none}
+.chatRow{-webkit-touch-callout:none;user-select:none}

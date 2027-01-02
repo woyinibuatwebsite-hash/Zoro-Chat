@@ -23,6 +23,11 @@ import {
   Clock3,
   Sparkles,
   ArrowLeft,
+  EllipsisVertical,
+  Trash2,
+  Eraser,
+  UserX,
+  LogOut,
 } from 'lucide-react'
 import {
   call,
@@ -72,9 +77,39 @@ function Menu({ page, go, me }) {
     </nav>
   )
 }
-function Chats({ d, start, room, select, openJonathan }) {
+function Chats({ d, start, room, select, openJonathan, act, toast }) {
   const [q, setQ] = useState(''),
-    [filter, setFilter] = useState(0)
+    [filter, setFilter] = useState(0),
+    [menuRoom, setMenuRoom] = useState(null),
+    [confirm, setConfirm] = useState('')
+  const pressTimer = useRef(),
+    pressed = useRef(false)
+  const menuPeer = menuRoom && other(menuRoom, d),
+    menuIsBot = !menuRoom?.group && menuPeer?.username === 'jonathan'
+  async function runMenu() {
+    const actName =
+      confirm === 'Bersihin chat'
+        ? 'clearChat'
+        : confirm === 'Hapus chat'
+          ? 'deleteChat'
+          : confirm === 'Hapus kontak'
+            ? 'deleteContact'
+            : 'leaveGroup'
+    if (await act(actName, { room: menuRoom.id })) {
+      toast(
+        confirm === 'Bersihin chat'
+          ? 'Chat dibersihin.'
+          : confirm === 'Hapus chat'
+            ? 'Chat dihapus dari daftarmu.'
+            : confirm === 'Hapus kontak'
+              ? 'Kontak dihapus.'
+              : 'Kamu keluar dari grup.',
+      )
+      if (confirm !== 'Bersihin chat' && room === menuRoom.id) select('')
+      setConfirm('')
+      setMenuRoom(null)
+    }
+  }
   const bot = d.jonathan,
     botRoom = bot && d.rooms.find((r) => !r.group && r.members.includes(bot.id)),
     showBotRow =
@@ -185,7 +220,30 @@ function Chats({ d, start, room, select, openJonathan }) {
                   (room === r.id ? 'active ' : '') +
                   (isBot ? 'jonathanRow' : '')
                 }
-                onClick={() => select(r.id)}
+                onClick={() => {
+                  if (pressed.current) {
+                    pressed.current = false
+                    return
+                  }
+                  select(r.id)
+                }}
+                onContextMenu={(e) => {
+                  e.preventDefault()
+                  setConfirm('')
+                  setMenuRoom(r)
+                }}
+                onPointerDown={() => {
+                  pressed.current = false
+                  clearTimeout(pressTimer.current)
+                  pressTimer.current = setTimeout(() => {
+                    pressed.current = true
+                    setConfirm('')
+                    setMenuRoom(r)
+                  }, 550)
+                }}
+                onPointerUp={() => clearTimeout(pressTimer.current)}
+                onPointerLeave={() => clearTimeout(pressTimer.current)}
+                onPointerMove={() => clearTimeout(pressTimer.current)}
               >
                 <Avatar
                   size={50}
@@ -243,6 +301,7 @@ function Chats({ d, start, room, select, openJonathan }) {
                       )}
                     </span>
                     {r.unread > 0 && <span className="count">{r.unread}</span>}
+                    <EllipsisVertical size={16} className="rowMenuHint" />
                   </div>
                 </div>
               </button>
@@ -251,6 +310,74 @@ function Chats({ d, start, room, select, openJonathan }) {
           </>
         )}
       </div>
+      {menuRoom && (
+        <Modal
+          title={confirm || nameOf(menuRoom, d)}
+          close={() => {
+            setConfirm('')
+            setMenuRoom(null)
+          }}
+        >
+          {confirm ? (
+            <div className="stack">
+              <p>
+                {confirm === 'Bersihin chat'
+                  ? 'Semua pesan di chat ini hilang dari layarmu aja. Chat-nya tetap ada di daftar, dan lawan chat tetap punya riwayatnya.'
+                  : confirm === 'Hapus chat'
+                    ? 'Chat ini hilang dari daftarmu dan riwayatnya bersih buat kamu aja, kayak di WA. Lawan chat tetap punya riwayatnya, dan kalo ada pesan baru masuk chat-nya nongol lagi bersih.'
+                    : confirm === 'Hapus kontak'
+                      ? 'Kontak ini dihapus dari daftarmu: chat-nya hilang, riwayat bersih buat kamu, dan dia nggak nongol lagi di saran cari. Akunnya nggak dihapus, dan kamu tetap bisa nambahin lagi kalo ketik username-nya lengkap.'
+                      : 'Kamu keluar dari grup ini dan nggak bakal nerima pesannya lagi. Anggota lain tetap bisa lanjut ngobrol.'}
+              </p>
+              <button className="primary danger" onClick={runMenu}>
+                {confirm}
+              </button>
+              <button className="secondary" onClick={() => setConfirm('')}>
+                Batal
+              </button>
+            </div>
+          ) : (
+            <div className="stack">
+              <button
+                className="row action"
+                onClick={() => setConfirm('Bersihin chat')}
+              >
+                <Eraser size={18} /> Bersihin chat
+              </button>
+              {!menuIsBot && (
+                <button
+                  className="row action red"
+                  onClick={() => setConfirm('Hapus chat')}
+                >
+                  <Trash2 size={18} /> Hapus chat
+                </button>
+              )}
+              {!menuRoom.group && !menuIsBot && (
+                <button
+                  className="row action red"
+                  onClick={() => setConfirm('Hapus kontak')}
+                >
+                  <UserX size={18} /> Hapus kontak
+                </button>
+              )}
+              {menuRoom.group && (
+                <button
+                  className="row action red"
+                  onClick={() => setConfirm('Keluar grup')}
+                >
+                  <LogOut size={18} /> Keluar grup
+                </button>
+              )}
+              {menuIsBot && (
+                <p className="note">
+                  Jonathan AI nggak bisa dihapus biar tombolnya tetap ada, tapi
+                  riwayatnya bisa dibersihin.
+                </p>
+              )}
+            </div>
+          )}
+        </Modal>
+      )}
     </>
   )
 }
@@ -613,7 +740,7 @@ function App() {
           )}
         </div>
         {page === 'chat' ? (
-          <Chats {...{ d, start, room, select, openJonathan }} />
+          <Chats {...{ d, start, room, select, openJonathan, act, toast }} />
         ) : page === 'calls' ? (
           <History {...{ d, phone, select }} />
         ) : page === 'status' ? (

@@ -32,6 +32,9 @@ import {
   FileText,
   ImagePlus,
   Download,
+  Eraser,
+  UserX,
+  LogOut,
 } from 'lucide-react'
 import {
   Avatar,
@@ -1010,6 +1013,54 @@ export default function Thread({
                 Hapus pesan
               </button>
             </div>
+          ) : [
+              'Bersihin chat',
+              'Hapus chat',
+              'Hapus kontak',
+              'Keluar grup',
+            ].includes(modal) ? (
+            <div className="stack">
+              <p>
+                {modal === 'Bersihin chat'
+                  ? 'Semua pesan di chat ini hilang dari layarmu aja. Chat-nya tetap ada di daftar, dan lawan chat tetap punya riwayatnya.'
+                  : modal === 'Hapus chat'
+                    ? 'Chat ini hilang dari daftarmu dan riwayatnya bersih buat kamu aja, kayak di WA. Lawan chat tetap punya riwayatnya, dan kalo ada pesan baru masuk chat-nya nongol lagi bersih.'
+                    : modal === 'Hapus kontak'
+                      ? 'Kontak ini dihapus dari daftarmu: chat-nya hilang, riwayat bersih buat kamu, dan dia nggak nongol lagi di saran cari. Akunnya nggak dihapus, dan kamu tetap bisa nambahin lagi kalo ketik username-nya lengkap.'
+                      : 'Kamu keluar dari grup ini dan nggak bakal nerima pesannya lagi. Anggota lain tetap bisa lanjut ngobrol.'}
+              </p>
+              <button
+                className="primary danger"
+                onClick={async () => {
+                  const actName =
+                    modal === 'Bersihin chat'
+                      ? 'clearChat'
+                      : modal === 'Hapus chat'
+                        ? 'deleteChat'
+                        : modal === 'Hapus kontak'
+                          ? 'deleteContact'
+                          : 'leaveGroup'
+                  if (await act(actName, { room: r.id })) {
+                    open('')
+                    toast(
+                      modal === 'Bersihin chat'
+                        ? 'Chat dibersihin.'
+                        : modal === 'Hapus chat'
+                          ? 'Chat dihapus dari daftarmu.'
+                          : modal === 'Hapus kontak'
+                            ? 'Kontak dihapus.'
+                            : 'Kamu keluar dari grup.',
+                    )
+                    if (modal !== 'Bersihin chat') back()
+                  }
+                }}
+              >
+                {modal}
+              </button>
+              <button className="secondary" onClick={() => open('Menu chat')}>
+                Batal
+              </button>
+            </div>
           ) : modal === 'Profil' ? (
             <Member a={person} me={u} act={act} close={() => open('')} />
           ) : modal === 'Anggota grup' ? (
@@ -1059,6 +1110,25 @@ export default function Thread({
                     () => toMember(a),
                     Info,
                   )}
+              {action('Bersihin chat', () => open('Bersihin chat'), Eraser)}
+              {a?.username !== 'jonathan' &&
+                action('Hapus chat', () => open('Hapus chat'), Trash2, 'red')}
+              {!r.group &&
+                a?.username !== 'jonathan' &&
+                action(
+                  'Hapus kontak',
+                  () => open('Hapus kontak'),
+                  UserX,
+                  'red',
+                )}
+              {r.group &&
+                action('Keluar grup', () => open('Keluar grup'), LogOut, 'red')}
+              {a?.username === 'jonathan' && (
+                <p className="note">
+                  Jonathan AI nggak bisa dihapus biar tombolnya tetap ada, tapi
+                  riwayatnya bisa dibersihin.
+                </p>
+              )}
             </>
           )}
         </Modal>
