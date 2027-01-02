@@ -2243,3 +2243,25 @@ textarea.storyText:not(.composer textarea) {
 .aiType input{flex:1;border-radius:999px;border:1px solid var(--line);background:#17102bcc;color:white;padding:11px 16px;font:inherit}
 .aiType .icon{height:44px;width:44px;background:#413854;color:white;border-radius:50%}
 .aiButtons{bottom:28px}
+
+/* Jonathan AI ala Meta AI: pin di daftar + tombol melayang di semua chat */
+.aiBadge{display:inline-grid;place-items:center;padding:1px 6px;border-radius:999px;background:linear-gradient(135deg,#9258ef,#4f7cff);color:#fff;font-size:9px;font-weight:800;letter-spacing:.06em;line-height:16px;vertical-align:2px;margin-left:5px}
+.author .aiBadge{margin-left:6px}
+.jonathanRow{background:linear-gradient(120deg,#9258ef26,#4f7cff14);border:1px solid #ab7efe33}
+.jonathanRow:hover{background:linear-gradient(120deg,#9258ef38,#4f7cff22)}
+.jonathanFab{position:fixed;right:18px;bottom:24px;z-index:40;display:flex;align-items:center;gap:10px;padding:8px 16px 8px 8px;border-radius:999px;border:1px solid #c4a6ff66;background:linear-gradient(135deg,#5b2ea6f2,#2b3f8ff2);color:#fff;box-shadow:0 12px 32px #0009,0 0 0 4px #9258ef26;cursor:pointer;font:inherit;text-align:left;backdrop-filter:blur(14px);transition:transform .15s,box-shadow .15s}
+.jonathanFab:hover{transform:translateY(-2px);box-shadow:0 16px 38px #000a,0 0 0 5px #9258ef38}
+.jonathanFab:active{transform:scale(.97)}
+.jonathanFab .avatar{border:2px solid #ffffff55}
+.jonathanFabText{display:flex;flex-direction:column;line-height:1.15}
+.jonathanFabText b{font-size:14px}
+.jonathanFabText small{display:flex;align-items:center;gap:3px;font-size:10.5px;opacity:.85;font-weight:650}
+.jonathanFab.back{padding:10px 16px;background:#241b3df2}
+.workspace.hasRoom .jonathanFab{bottom:104px}
+.left .scroll{padding-bottom:104px}
+@media (max-width:740px){
+  .jonathanFab{right:14px;bottom:calc(84px + env(safe-area-inset-bottom))}
+  .workspace.hasRoom .jonathanFab{bottom:calc(96px + env(safe-area-inset-bottom))}
+  .jonathanFabText small{display:none}
+  .jonathanFab{padding:7px 14px 7px 7px}
+}

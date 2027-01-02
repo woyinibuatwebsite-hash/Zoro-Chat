@@ -21,6 +21,8 @@ import {
   WifiOff,
   Send,
   Clock3,
+  Sparkles,
+  ArrowLeft,
 } from 'lucide-react'
 import {
   call,
@@ -70,10 +72,20 @@ function Menu({ page, go, me }) {
     </nav>
   )
 }
-function Chats({ d, start, room, select }) {
+function Chats({ d, start, room, select, openJonathan }) {
   const [q, setQ] = useState(''),
     [filter, setFilter] = useState(0)
-  const items = d.rooms.filter(
+  const bot = d.jonathan,
+    botRoom = bot && d.rooms.find((r) => !r.group && r.members.includes(bot.id)),
+    showBotRow =
+      bot &&
+      !botRoom &&
+      filter === 0 &&
+      'jonathan ai @jonathan'.includes(q.trim().toLowerCase())
+  const items = d.rooms
+    .slice()
+    .sort((a, b) => (b.id === botRoom?.id) - (a.id === botRoom?.id))
+    .filter(
     (r) =>
       (
         nameOf(r, d) +
@@ -84,8 +96,8 @@ function Chats({ d, start, room, select }) {
       )
         .toLowerCase()
         .includes(q.toLowerCase()) &&
-      (!filter || (filter === 1 ? r.unread : r.group)),
-  )
+        (!filter || (filter === 1 ? r.unread : r.group)),
+    )
   return (
     <>
       <div className="search">
@@ -110,7 +122,7 @@ function Chats({ d, start, room, select }) {
         ))}
       </div>
       <div className="scroll">
-        {items.length === 0 ? (
+        {items.length === 0 && !showBotRow ? (
           <div className="empty">
             <span className="tint">{q ? <Search /> : <MessagesSquare />}</span>
             <h3>
@@ -134,16 +146,45 @@ function Chats({ d, start, room, select }) {
             )}
           </div>
         ) : (
-          items.map((r) => {
+          <>
+            {showBotRow && (
+              <button className="chatRow jonathanRow" onClick={openJonathan}>
+                <Avatar size={50} a={bot} active />
+                <div className="flex">
+                  <div className="between">
+                    <span className="person">
+                      <b>Jonathan</b>
+                      <span className="aiBadge">AI</span>
+                    </span>
+                    <small className="bright">selalu aktif</small>
+                  </div>
+                  <div className="between">
+                    <span className="cut preview">
+                      tanya apa aja, gua jawab cepet
+                    </span>
+                  </div>
+                </div>
+              </button>
+            )}
+            {items.map((r) => {
             const a = other(r, d),
               m = r.last,
-              typing = r.members.filter(
-                (id) => id !== d.me.id && d.users[id]?.typing === r.id,
-              )
+              typing = [...r.members, bot?.id].filter(
+                (id, i, all) =>
+                  id &&
+                  all.indexOf(id) === i &&
+                  id !== d.me.id &&
+                  d.users[id]?.typing === r.id,
+              ),
+              isBot = !r.group && a?.username === 'jonathan'
             return (
               <button
                 key={r.id}
-                className={'chatRow ' + (room === r.id ? 'active' : '')}
+                className={
+                  'chatRow ' +
+                  (room === r.id ? 'active ' : '') +
+                  (isBot ? 'jonathanRow' : '')
+                }
                 onClick={() => select(r.id)}
               >
                 <Avatar
@@ -157,10 +198,13 @@ function Chats({ d, start, room, select }) {
                     {r.group ? (
                       <b className="cut">{r.title}</b>
                     ) : (
-                      <Name a={a} />
+                      <span className="person">
+                        <Name a={a} />
+                        {isBot && <span className="aiBadge">AI</span>}
+                      </span>
                     )}
-                    <small className={r.unread ? 'bright' : ''}>
-                      {when(m?.time || r.created)}
+                    <small className={r.unread || isBot ? 'bright' : ''}>
+                      {isBot && !m ? 'selalu aktif' : when(m?.time || r.created)}
                     </small>
                   </div>
                   <div className="between">
@@ -190,6 +234,8 @@ function Chats({ d, start, room, select }) {
                           )}
                           {label(m)}
                         </>
+                      ) : isBot ? (
+                        'tanya apa aja, gua jawab cepet'
                       ) : r.group ? (
                         'Grup dibuat'
                       ) : (
@@ -200,8 +246,9 @@ function Chats({ d, start, room, select }) {
                   </div>
                 </div>
               </button>
-            )
-          })
+              )
+            })}
+          </>
         )}
       </div>
     </>
@@ -291,7 +338,8 @@ function App() {
     [stale, setStale] = useState(false),
     [wall, setWall] = useState('night'),
     [lastAnnouncement, setLast] = useState(''),
-    [ready, setReady] = useState(false)
+    [ready, setReady] = useState(false),
+    [returnTo, setReturnTo] = useState('')
   const toastTimer = useRef(),
     params = useRef(),
     seq = useRef(0),
@@ -459,6 +507,31 @@ function App() {
     setLimit(60)
     setRoom(id)
     setPopup('')
+    setReturnTo('')
+  }
+  const openingJonathan = useRef(false)
+  async function openJonathan() {
+    const bot = d?.jonathan
+    if (!bot || openingJonathan.current) return
+    const existing = d.rooms.find(
+      (r) => !r.group && r.members.includes(bot.id),
+    )
+    if (room === existing?.id) return
+    openingJonathan.current = true
+    try {
+      const from = room
+      const id =
+        existing?.id || (await act('create', { people: [bot.id] }))?.room
+      if (!id) return
+      select(id)
+      if (from && from !== id) setReturnTo(from)
+      setTimeout(
+        () => document.querySelector('.composer textarea')?.focus(),
+        350,
+      )
+    } finally {
+      openingJonathan.current = false
+    }
   }
   function start(q = '', id = '') {
     setInvited(id)
@@ -469,6 +542,7 @@ function App() {
     setPage(key)
     setRoom('')
     setPopup('')
+    setReturnTo('')
   }
   const close = () => setPopup('')
   if (!ready)
@@ -539,7 +613,7 @@ function App() {
           )}
         </div>
         {page === 'chat' ? (
-          <Chats {...{ d, start, room, select }} />
+          <Chats {...{ d, start, room, select, openJonathan }} />
         ) : page === 'calls' ? (
           <History {...{ d, phone, select }} />
         ) : page === 'status' ? (
@@ -594,6 +668,37 @@ function App() {
           </div>
         </main>
       )}
+      {page === 'chat' &&
+        d.jonathan &&
+        !popup &&
+        (current && other(current, d)?.username === 'jonathan' ? (
+          returnTo &&
+          d.rooms.some((r) => r.id === returnTo) && (
+            <button
+              className="jonathanFab back"
+              onClick={() => select(returnTo)}
+              aria-label="Balik ke chat tadi"
+            >
+              <ArrowLeft size={19} />
+              <span>balik ke chat tadi</span>
+            </button>
+          )
+        ) : (
+          <button
+            className="jonathanFab"
+            onClick={openJonathan}
+            aria-label="Chat sama Jonathan AI"
+            title="Chat sama Jonathan AI"
+          >
+            <Avatar size={34} a={d.jonathan} />
+            <span className="jonathanFabText">
+              <b>Jonathan</b>
+              <small>
+                <Sparkles size={11} /> AI · tanya apa aja
+              </small>
+            </span>
+          </button>
+        ))}
       {popup === 'new' && (
         <NewChat invited={invited} {...{ d, act, seed, select, close }} />
       )}

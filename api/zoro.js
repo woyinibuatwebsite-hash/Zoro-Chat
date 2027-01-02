@@ -436,6 +436,7 @@ export default async function handler(req, res) {
               apiKey: env.GROQ_API_KEY,
               history: plan.history,
               senderUsername: plan.senderUsername,
+              context: plan.context,
             })
           } catch {
             reply = { text: FALLBACKS.rateLimit }

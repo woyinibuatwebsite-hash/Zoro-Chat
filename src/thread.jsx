@@ -213,7 +213,12 @@ export default function Thread({
   const u = d.me,
     a = other(r, d),
     members = r.members.map((id) => d.users[id]).filter(Boolean),
-    typing = members.filter((x) => x.id !== u.id && x.typing === r.id),
+    typing = [...members, d.jonathan && d.users[d.jonathan.id]]
+      .filter(
+        (x, i, all) =>
+          x && all.findIndex((y) => y?.id === x.id) === i,
+      )
+      .filter((x) => x.id !== u.id && x.typing === r.id),
     f = d.settings.features
   const muted = r.group ? !f.groups : !a || a.unavailable
   const messages = r.messages || [],
@@ -223,7 +228,9 @@ export default function Thread({
       .map((id) => messages.find((x) => x.id === id && !x.deleted))
       .filter(Boolean)
   const status = typing.length
-    ? (r.group ? typing[0].name + ' ' : '') + 'mengetik…'
+    ? (r.group || typing[0].username === 'jonathan'
+        ? typing[0].name + ' '
+        : '') + 'mengetik…'
     : r.group
       ? r.members.length + ' anggota'
       : muted
@@ -637,9 +644,12 @@ export default function Thread({
                     if (!item.deleted) menu(item.id)
                   }}
                 >
-                  {r.group && !mine && (
+                  {!mine && (r.group || author?.username === 'jonathan') && (
                     <button className="author" onClick={() => toMember(author)}>
                       {author?.name || 'Pengguna'}
+                      {author?.username === 'jonathan' && (
+                        <span className="aiBadge">AI</span>
+                      )}
                     </button>
                   )}
                   {item.reply && (
@@ -823,7 +833,13 @@ export default function Thread({
                     rows={1}
                     ref={input}
                     disabled={busy}
-                    placeholder={target ? 'Edit pesan' : 'Tulis pesan…'}
+                    placeholder={
+                      target
+                        ? 'Edit pesan'
+                        : a?.username === 'jonathan' && !r.group
+                          ? 'Tanya Jonathan apa aja…'
+                          : 'Tulis pesan… @jonathan buat tanya AI'
+                    }
                     value={text}
                     maxLength={3500}
                     onChange={(e) => setDraft(e.target.value)}
