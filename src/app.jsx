@@ -27,7 +27,6 @@ import {
   Trash2,
   Eraser,
   UserX,
-  LogOut,
 } from 'lucide-react'
 import {
   call,
