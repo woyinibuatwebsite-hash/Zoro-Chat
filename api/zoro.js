@@ -307,7 +307,10 @@ export default async function handler(req, res) {
     if (action === 'removeAccount') await verifyRemoval(account, b)
     await throttle('write', id, 80)
     if (['claim', 'report', 'create', 'call'].includes(action))
-      await throttle(action, id, action === 'claim' ? 5 : 15)
+      // heartbeat + tanda berdering jangan kena limit panggilan,
+      // itu bukan percobaan nelpon baru
+      if (!(action === 'call' && ['ping', 'ringing'].includes(b.task)))
+        await throttle(action, id, action === 'claim' ? 5 : 15)
     let upload
     if (binary) {
       const body = await read(req, true)
@@ -429,7 +432,14 @@ export default async function handler(req, res) {
         console.error('Jonathan reply failed', e.name)
       }
     }
-    json({ ok: true, room: out.room, call: out.call })
+    json({
+      ok: true,
+      room: out.room,
+      call: out.call,
+      glare: out.glare || undefined,
+      offer: out.offer || undefined,
+      video: out.video,
+    })
   } catch (e) {
     if (pending) await media(pending, null).catch(() => {})
     if (e.status === 401) setToken()

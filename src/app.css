@@ -1886,6 +1886,15 @@ textarea.storyText:not(.composer textarea) {
 .paused {
   opacity: 0.2;
 }
+.callPeerState {
+  font-size: 13px;
+  opacity: 0.85;
+}
+.phoneButtons {
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 92%;
+}
 @media (max-width: 950px) {
   .workspace nav {
     width: 64px;
