@@ -304,6 +304,30 @@ export default async function handler(req, res) {
     }
     const account = await transaction((db) => current(db, raw))
     const id = account.id
+    if (action === 'jonathanCall') {
+      await throttle('jonathanCall', id, 12)
+      const text = typeof b.text === 'string' ? b.text.trim().slice(0, 500) : ''
+      check(text, 'Ngomong atau ketik dulu ya.', 400)
+      const history = (Array.isArray(b.history) ? b.history : [])
+        .filter(
+          (m) =>
+            m &&
+            ['user', 'assistant'].includes(m.role) &&
+            typeof m.content === 'string' &&
+            m.content.trim(),
+        )
+        .slice(-12)
+        .map((m) => ({ role: m.role, content: m.content.slice(0, 500) }))
+      history.push({ role: 'user', content: text })
+      const reply = await groqReply({
+        history,
+        senderUsername: account.username,
+        voice: true,
+      })
+      if (reply.fallback)
+        console.error('Jonathan call fallback', reply.reason)
+      return json({ ok: true, text: reply.text })
+    }
     if (action === 'removeAccount') await verifyRemoval(account, b)
     await throttle('write', id, 80)
     if (['claim', 'report', 'create', 'call'].includes(action))

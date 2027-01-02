@@ -2226,3 +2226,20 @@ textarea.storyText:not(.composer textarea) {
   font-size: 11px;
   margin-bottom: 2px;
 }
+.aiCard{flex-direction:column}
+.aiInfo{margin-bottom:120px;max-width:92%;z-index:1}
+.aiAvatar{position:relative;display:grid;place-items:center}
+.aiAvatar .avatar{border:3px solid transparent;transition:border-color .2s,transform .2s}
+.aiAvatar.talking .avatar{border-color:#9871ff;transform:scale(1.04);box-shadow:0 0 0 10px #9871ff2b,0 0 44px #9871ff66}
+.aiBars{position:absolute;bottom:-14px;display:flex;gap:3px;align-items:flex-end;height:18px}
+.aiBars i{width:4px;border-radius:2px;background:#b79aff;animation:aiBar .7s ease-in-out infinite}
+.aiBars i:nth-child(2){animation-delay:.12s}.aiBars i:nth-child(3){animation-delay:.24s}.aiBars i:nth-child(4){animation-delay:.36s}.aiBars i:nth-child(5){animation-delay:.48s}
+@keyframes aiBar{0%,100%{height:5px}50%{height:18px}}
+.aiClock{font-size:13px;opacity:.75;margin:0}
+.aiHeard{font-size:14px;opacity:.8;margin:0}
+.aiCaption{font-size:16px;line-height:1.45;margin:0;background:#0006;border-radius:14px;padding:10px 14px}
+.aiNote{font-size:13px;opacity:.85;margin:0}
+.aiType{position:absolute;bottom:108px;left:50%;transform:translateX(-50%);display:flex;gap:8px;width:min(480px,90%);z-index:2}
+.aiType input{flex:1;border-radius:999px;border:1px solid var(--line);background:#17102bcc;color:white;padding:11px 16px;font:inherit}
+.aiType .icon{height:44px;width:44px;background:#413854;color:white;border-radius:50%}
+.aiButtons{bottom:28px}

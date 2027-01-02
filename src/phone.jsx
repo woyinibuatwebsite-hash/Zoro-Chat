@@ -9,6 +9,7 @@ import {
   SwitchCamera,
 } from 'lucide-react'
 import { call, Avatar, Btn, other, useTicker } from './ui'
+import AiCall from './aicall'
 function Feed({ stream, muted = false, cls }) {
   const ref = useRef()
   useEffect(() => {
@@ -358,9 +359,17 @@ export default function usePhone(d, sync, toast) {
   }
   function start(r, video) {
     if (link.current || !r || r.group) return
+    const person = other(r, d)
+    // telepon ke jonathan = telepon AI, bukan WebRTC ke akun kosong
+    if (person?.username === 'jonathan') {
+      const l = { room: r.id, person, video, phase: 'ai', ai: true }
+      link.current = l
+      set({ ...l })
+      return
+    }
     const l = {
       room: r.id,
-      person: other(r, d),
+      person,
       video,
       phase: 'connecting',
       caller: true,
@@ -538,7 +547,14 @@ export default function usePhone(d, sync, toast) {
   return {
     active: !!view,
     start,
-    view: view && (
+    view: view && view.ai ? (
+      <AiCall
+        person={view.person}
+        me={d.me}
+        video={view.video}
+        hang={() => hang(false)}
+      />
+    ) : view && (
       <PhoneView
         {...view}
         hang={() =>
